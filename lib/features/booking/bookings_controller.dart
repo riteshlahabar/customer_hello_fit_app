@@ -25,8 +25,9 @@ class BookingsFilter extends Notifier<BookingFilter?> {
   void select(BookingFilter? filter) => state = filter;
 }
 
-final bookingsFilterProvider =
-    NotifierProvider<BookingsFilter, BookingFilter?>(BookingsFilter.new);
+final bookingsFilterProvider = NotifierProvider<BookingsFilter, BookingFilter?>(
+  BookingsFilter.new,
+);
 
 /// Carries the backend's message to the retry line.
 class BookingsFailed implements Exception {
@@ -41,16 +42,19 @@ class BookingsFailed implements Exception {
 /// One bucket. Keyed by filter so the four tabs cache independently and
 /// switching back to a tab does not refetch it.
 final bookingsProvider =
-    FutureProvider.family<List<BookingSummary>, BookingFilter?>(
-        (ref, filter) async {
-  final result =
-      await ref.watch(bookingRepositoryProvider).bookings(filter: filter);
+    FutureProvider.family<List<BookingSummary>, BookingFilter?>((
+      ref,
+      filter,
+    ) async {
+      final result = await ref
+          .watch(bookingRepositoryProvider)
+          .bookings(filter: filter);
 
-  return switch (result) {
-    ApiSuccess(:final data) => data,
-    ApiFailure(:final message) => throw BookingsFailed(message),
-  };
-});
+      return switch (result) {
+        ApiSuccess(:final data) => data,
+        ApiFailure(:final message) => throw BookingsFailed(message),
+      };
+    });
 
 /// `.count strong`. Null while the bucket loads or after it failed — the tile
 /// then shows a dash rather than a 0, which would claim there are none.

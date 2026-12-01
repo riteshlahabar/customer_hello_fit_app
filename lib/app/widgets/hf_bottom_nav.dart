@@ -6,6 +6,9 @@ import '../customer_tab.dart';
 /// Page 09's `.bottom-nav`: a 72px white bar on a hairline, five evenly
 /// spaced items, the active one orange.
 ///
+/// The five are `CustomerTab.navItems` — every destination except Profile,
+/// which moved to the app bar on 27-11-2026 so Support could have the cell.
+///
 /// Hand-drawn rather than a Material `NavigationBar` because the design has
 /// no pill indicator, a 7px label and its own icon sizing — overriding all
 /// three on `NavigationBar` is more code than the row itself.
@@ -28,7 +31,7 @@ class HFBottomNav extends StatelessWidget {
           height: 64,
           child: Row(
             children: [
-              for (final tab in CustomerTab.values)
+              for (final tab in CustomerTab.navItems)
                 Expanded(
                   child: _NavItem(
                     tab: tab,

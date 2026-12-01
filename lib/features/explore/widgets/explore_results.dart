@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../app/widgets/pending_screen.dart';
+import '../../providers/trainer_profile_screen.dart';
 import '../../../core/theme/tokens.dart';
 import '../../favourites/saved_trainers_controller.dart';
 import '../explore_controller.dart';
@@ -61,13 +61,9 @@ class ExploreResults extends ConsumerWidget {
             onToggleSaved: () => ref
                 .read(savedTrainerIdsProvider.notifier)
                 .toggle(trainer.id),
-            // Page 15 Trainer Profile is unbuilt, so both the card and its
-            // "View Profile" button say so rather than lead nowhere.
-            onOpen: () => PendingScreen.push(
-              context,
-              title: trainer.name,
-              designPage: 'Page 15 Trainer Profile',
-            ),
+            // Page 15 is built as of 27-11-2026 (client) — the card and
+            // its "View Profile" button open the real profile.
+            onOpen: () => TrainerProfileScreen.push(context, trainer.id),
           ),
       ],
     );

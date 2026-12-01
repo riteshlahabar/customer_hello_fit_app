@@ -34,9 +34,9 @@ class BookingSummary {
       paymentStatus: asString(json['paymentStatus'], fallback: 'UNPAID'),
       serviceName: asString(service['name']),
       durationMin: asInt(service['durationMin']),
-      sessions: asMapList(json['sessions'])
-          .map(BookingSessionRow.fromJson)
-          .toList(),
+      sessions: asMapList(
+        json['sessions'],
+      ).map(BookingSessionRow.fromJson).toList(),
       createdAt: HfDate.parse(json['createdAt']),
       addressLabel: address['label'] as String?,
       cityName: asMap(address['city'])['name'] as String?,
@@ -106,9 +106,9 @@ class BookingDetail {
       serviceId: service['id'] as String?,
       serviceName: asString(service['name']),
       durationMin: asInt(service['durationMin']),
-      sessions: asMapList(json['sessions'])
-          .map(BookingSessionRow.fromJson)
-          .toList(),
+      sessions: asMapList(
+        json['sessions'],
+      ).map(BookingSessionRow.fromJson).toList(),
       addons: asMapList(json['addons'])
           .map(
             (a) => (

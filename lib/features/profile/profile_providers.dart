@@ -25,14 +25,33 @@ class ProfileFailed implements Exception {
 /// page 09's greeting reads `.value` and so still drops to its generic half,
 /// while page 40 — a screen that is nothing but this payload — can tell a
 /// failure from a load and offer a retry.
-final customerProfileProvider = FutureProvider<CustomerProfile>((ref) async {
-  final result = await ref.watch(profileRepositoryProvider).profile();
+/// An `AsyncNotifier` rather than a `FutureProvider` since 27-11-2026, for
+/// one reason: [set].
+///
+/// Every write to the profile — the photo, and page 41's save — answers with
+/// the whole updated row, so the screen can be corrected from the reply.
+/// Invalidating instead would put the profile tab back into its loading state
+/// and flash a spinner over a screen the customer is standing on, which is
+/// the opposite of what "real time" asked for.
+class CustomerProfileNotifier extends AsyncNotifier<CustomerProfile> {
+  @override
+  Future<CustomerProfile> build() async {
+    final result = await ref.watch(profileRepositoryProvider).profile();
 
-  return switch (result) {
-    ApiSuccess(:final data) => data,
-    ApiFailure(:final message) => throw ProfileFailed(message),
-  };
-});
+    return switch (result) {
+      ApiSuccess(:final data) => data,
+      ApiFailure(:final message) => throw ProfileFailed(message),
+    };
+  }
+
+  /// Publishes a row a write just returned. No request.
+  void set(CustomerProfile profile) => state = AsyncData(profile);
+}
+
+final customerProfileProvider =
+    AsyncNotifierProvider<CustomerProfileNotifier, CustomerProfile>(
+      CustomerProfileNotifier.new,
+    );
 
 /// "Area, City" from the default saved address — the `.location` line both
 /// page 09 and page 10 draw.
@@ -53,12 +72,27 @@ final defaultLocationLabelProvider = FutureProvider<String?>((ref) async {
       (a) => a.isDefault,
       orElse: () => data.first,
     );
-    final parts = [address.areaName, address.cityName]
-        .where((p) => p != null && p.isNotEmpty)
-        .join(', ');
+    final parts = [
+      address.areaName,
+      address.cityName,
+    ].where((p) => p != null && p.isNotEmpty).join(', ');
 
     return parts.isEmpty ? null : parts;
   }
 
   return null;
+});
+
+/// The address book (§3.3) — page 42's list, and the row page 41 edits.
+///
+/// Separate from [defaultLocationLabelProvider], which is only the label the
+/// home and explore headers show: this is the rows themselves, and the two
+/// are invalidated together after a write.
+final customerAddressesProvider = FutureProvider<List<Address>>((ref) async {
+  final result = await ref.watch(profileRepositoryProvider).addresses();
+
+  return switch (result) {
+    ApiSuccess(:final data) => data,
+    ApiFailure(:final message) => throw ProfileFailed(message),
+  };
 });

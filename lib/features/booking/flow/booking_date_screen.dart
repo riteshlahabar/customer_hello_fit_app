@@ -1,0 +1,172 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/dates/hf_date.dart';
+import '../../../core/theme/tokens.dart';
+import '../../../core/widgets/hf_page_title.dart';
+import '../../../core/widgets/hf_primary_button.dart';
+import 'booking_draft.dart';
+import 'booking_flow_providers.dart';
+import 'booking_summary_screen.dart';
+import 'slot_labels.dart';
+import 'widgets/flow_failed.dart';
+import 'widgets/flow_parts.dart';
+import 'widgets/slot_calendar.dart';
+import 'widgets/slot_grid.dart';
+
+/// Page 19, Select Date & Time — the second step, after the address.
+///
+/// **One time control.** The design shows a start time and derives
+/// "Session ends at …" from it; the end is the slot's own `toMinute`, never
+/// recomputed from the duration, so the strip cannot disagree with the window
+/// the server offered.
+///
+/// The grid is `GET /slots` for the chosen day — see [bookingSlotsProvider].
+/// Changing the day re-queries, and changing the address on page 17 drops any
+/// slot already picked.
+class BookingDateScreen extends ConsumerStatefulWidget {
+  const BookingDateScreen({super.key});
+
+  static Future<void> push(BuildContext context) => Navigator.of(
+    context,
+  ).push(MaterialPageRoute<void>(builder: (_) => const BookingDateScreen()));
+
+  @override
+  ConsumerState<BookingDateScreen> createState() => _State();
+}
+
+class _State extends ConsumerState<BookingDateScreen> {
+  DateTime _month = DateTime.now();
+
+  @override
+  void initState() {
+    super.initState();
+    final date = ref.read(bookingDraftProvider)?.date;
+    if (date != null) {
+      _month = date;
+    } else {
+      // The design opens with a day already chosen, so the grid is never
+      // empty for a reason the customer cannot see.
+      final now = DateTime.now();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        ref
+            .read(bookingDraftProvider.notifier)
+            .setDate(DateTime(now.year, now.month, now.day));
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final draft = ref.watch(bookingDraftProvider);
+    final slots = ref.watch(bookingSlotsProvider);
+
+    if (draft == null) return const SizedBox.shrink();
+
+    final place = [
+      draft.address?.areaName,
+      draft.address?.cityName,
+    ].whereType<String>().where((p) => p.isNotEmpty).join(', ');
+
+    return Scaffold(
+      backgroundColor: HFColors.ivory,
+      appBar: flowAppBar('SELECT DATE & TIME'),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, HFSpacing.lg),
+        children: [
+          const HFPageTitle(
+            eyebrow: 'PLAN YOUR SESSION',
+            sub:
+                'Pick a start time your trainer is free for. The times below '
+                'are the ones that fit your address.',
+          ),
+          FlowFactStrip(
+            icon: Icons.fitness_center,
+            title: draft.serviceName,
+            sub: [
+              draft.instructorName == null
+                  ? 'Any available trainer'
+                  : 'With ${draft.instructorName}',
+              if (place.isNotEmpty) place,
+            ].join(' · '),
+          ),
+          const SizedBox(height: 18),
+          SlotCalendar(
+            month: _month,
+            selected: draft.date,
+            onMonth: (delta) => setState(
+              () => _month = DateTime(_month.year, _month.month + delta, 1),
+            ),
+            onPick: (date) =>
+                ref.read(bookingDraftProvider.notifier).setDate(date),
+          ),
+          FlowSectionHead(
+            'Available Time Slots',
+            trailing: draft.date == null ? null : HfDate.format(draft.date!),
+          ),
+          switch (slots) {
+            AsyncData(:final value) when value.isEmpty => const _NoSlots(),
+            AsyncData(:final value) => SlotGrid(
+              slots: value,
+              selected: draft.slot,
+              showPool: draft.instructorId == null,
+              onPick: (slot) =>
+                  ref.read(bookingDraftProvider.notifier).setSlot(slot),
+            ),
+            AsyncError(:final error) => FlowFailed(
+              message: error.toString().replaceFirst('Exception: ', ''),
+              onRetry: () => ref.invalidate(bookingSlotsProvider),
+            ),
+            _ => const Padding(
+              padding: EdgeInsets.symmetric(vertical: 24),
+              child: Center(
+                child: CircularProgressIndicator(color: HFColors.primary),
+              ),
+            ),
+          },
+          if (draft.date case final date? when draft.slot != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 17),
+              child: FlowFactStrip(
+                icon: Icons.event_available_outlined,
+                title: HfDate.format(date),
+                sub:
+                    '${clock12(draft.slot!.fromMinute)} – '
+                    '${clock12(draft.slot!.toMinute)} · '
+                    '${draft.durationMin} minutes',
+              ),
+            ),
+          const SizedBox(height: HFSpacing.lg),
+          HFPrimaryButton(
+            label: 'Confirm Date & Time',
+            onPressed: draft.hasSlot
+                ? () => BookingSummaryScreen.push(context)
+                : null,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _NoSlots extends StatelessWidget {
+  const _NoSlots();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Padding(
+      padding: EdgeInsets.symmetric(vertical: 22, horizontal: 6),
+      child: Text(
+        'No start time is free on this day for your address.\n'
+        'Try another day.',
+        textAlign: TextAlign.center,
+        style: TextStyle(
+          fontFamily: HFFonts.body,
+          fontSize: 11,
+          height: 1.7,
+          color: HFColors.muted,
+        ),
+      ),
+    );
+  }
+}

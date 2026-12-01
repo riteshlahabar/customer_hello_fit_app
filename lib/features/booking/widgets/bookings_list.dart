@@ -20,21 +20,24 @@ class BookingsList extends ConsumerWidget {
     final bookings = ref.watch(bookingsProvider(filter));
 
     return switch (bookings) {
-      AsyncValue(:final value?) => value.isEmpty
-          ? const _Panel(message: 'No bookings in this category yet.')
-          : Column(
-              children: [
-                for (final booking in value) BookingCard(booking: booking),
-              ],
-            ),
+      AsyncValue(:final value?) =>
+        value.isEmpty
+            ? const _Panel(message: 'No bookings in this category yet.')
+            : Column(
+                children: [
+                  for (final booking in value) BookingCard(booking: booking),
+                ],
+              ),
       AsyncValue(:final error?) => _Panel(
-          message: error.toString(),
-          onRetry: () => ref.invalidate(bookingsProvider(filter)),
-        ),
+        message: error.toString(),
+        onRetry: () => ref.invalidate(bookingsProvider(filter)),
+      ),
       _ => const Padding(
-          padding: EdgeInsets.only(top: HFSpacing.xl),
-          child: Center(child: CircularProgressIndicator(color: HFColors.primary)),
+        padding: EdgeInsets.only(top: HFSpacing.xl),
+        child: Center(
+          child: CircularProgressIndicator(color: HFColors.primary),
         ),
+      ),
     };
   }
 }

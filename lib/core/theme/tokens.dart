@@ -152,6 +152,14 @@ abstract final class HFColors {
 
   /// Page 40's `.verified` line under the customer's name.
   static const memberVerifiedInk = Color(0xFF54704A);
+
+  /// Log Out at the foot of page 40 (client, 27-11-2026). The design draws no
+  /// such button, so the three values are `trainer_app`'s — that app has had
+  /// the same button on its own profile tab since 20-11-2026, and the two
+  /// HelloFit apps must not say "log out" in two different colours.
+  static const logoutWash = Color(0xFFFFF2ED);
+  static const logoutBorder = Color(0xFFE9B6AA);
+  static const logoutInk = Color(0xFFBD3A28);
 }
 
 abstract final class HFRadius {

@@ -7,7 +7,9 @@ import 'data/booking_detail_models.dart';
 /// booking's payment status and its sessions, and getting that wrong shows a
 /// customer the wrong button.
 enum BookingChip {
-  confirmed('CONFIRMED', 'View', 'Page 32 Session Details'),
+  // View is hidden until page 32 Session Details is built (28-11-2026):
+  // confirmed('CONFIRMED', 'View', 'Page 32 Session Details'),
+  confirmed('CONFIRMED', null, null),
   pending('PENDING', 'Pay Now', 'Page 23 Payment Method'),
   completed('COMPLETED', 'Review', 'Page 53 Submit Review'),
 

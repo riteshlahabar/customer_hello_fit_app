@@ -16,16 +16,16 @@ class BookingCreated {
   });
 
   factory BookingCreated.fromJson(Map<String, dynamic> json) => BookingCreated(
-        id: asString(json['id']),
-        code: asString(json['code']),
-        payable: asDouble(json['payable']),
-        paymentStatus: asString(json['paymentStatus'], fallback: 'UNPAID'),
-        sessions: asMapList(json['sessions'])
-            .map(BookingSessionRow.fromJson)
-            .toList(),
-        quote: BookingQuote.fromJson(asMap(json['breakup'])),
-        holdExpiresAt: HfDate.parse(json['holdExpiresAt']),
-      );
+    id: asString(json['id']),
+    code: asString(json['code']),
+    payable: asDouble(json['payable']),
+    paymentStatus: asString(json['paymentStatus'], fallback: 'UNPAID'),
+    sessions: asMapList(
+      json['sessions'],
+    ).map(BookingSessionRow.fromJson).toList(),
+    quote: BookingQuote.fromJson(asMap(json['breakup'])),
+    holdExpiresAt: HfDate.parse(json['holdExpiresAt']),
+  );
 
   final String id;
 

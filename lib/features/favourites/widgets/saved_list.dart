@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../app/widgets/pending_screen.dart';
+import '../../providers/trainer_profile_screen.dart';
 import '../../../core/theme/tokens.dart';
 import '../saved_controller.dart';
 import '../saved_trainers_controller.dart';
@@ -64,13 +64,10 @@ class SavedList extends ConsumerWidget {
             // screen element, and the write is one tap to undo.
             onUnsave: () =>
                 ref.read(savedTrainerIdsProvider.notifier).toggle(trainer.id),
-            // Page 15 Trainer Profile is unbuilt, so the card and its
-            // VIEW PROFILE button both say so rather than lead nowhere.
-            onOpen: () => PendingScreen.push(
-              context,
-              title: trainer.name,
-              designPage: 'Page 15 Trainer Profile',
-            ),
+            // Page 15 is built as of 27-11-2026 (client: "can saved
+            // trainers link to real time, link it") — the card and its
+            // VIEW PROFILE button open the real profile.
+            onOpen: () => TrainerProfileScreen.push(context, trainer.id),
           ),
       ],
     );

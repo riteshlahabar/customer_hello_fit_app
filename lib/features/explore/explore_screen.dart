@@ -30,27 +30,26 @@ class ExploreScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return SafeArea(
-      bottom: false,
-      child: RefreshIndicator(
-        color: HFColors.primary,
-        onRefresh: () async {
-          ref.invalidate(serviceCategoriesProvider);
-          ref.invalidate(savedTrainerIdsProvider);
-          ref.invalidate(exploreResultsProvider);
-          await ref.read(exploreResultsProvider.future);
-        },
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(18, 0, 18, HFSpacing.lg),
-          children: const [
-            ExploreHeader(),
-            ExploreSearchField(),
-            ExploreLocationRow(),
-            ExploreFilterChips(),
-            ExploreSortRow(),
-            ExploreResults(),
-          ],
-        ),
+    // No `SafeArea` here: `CustomerShell` owns the status-bar inset for
+    // every tab (client, 27-11-2026 — one app bar for all screens).
+    return RefreshIndicator(
+      color: HFColors.primary,
+      onRefresh: () async {
+        ref.invalidate(serviceCategoriesProvider);
+        ref.invalidate(savedTrainerIdsProvider);
+        ref.invalidate(exploreResultsProvider);
+        await ref.read(exploreResultsProvider.future);
+      },
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(18, 0, 18, HFSpacing.lg),
+        children: const [
+          ExploreHeader(),
+          ExploreSearchField(),
+          ExploreLocationRow(),
+          ExploreFilterChips(),
+          ExploreSortRow(),
+          ExploreResults(),
+        ],
       ),
     );
   }

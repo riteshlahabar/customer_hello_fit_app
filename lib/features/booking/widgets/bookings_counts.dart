@@ -41,10 +41,10 @@ class BookingsCounts extends ConsumerWidget {
   }
 
   static String _label(BookingFilter filter) => switch (filter) {
-        BookingFilter.upcoming => 'Upcoming',
-        BookingFilter.completed => 'Completed',
-        BookingFilter.cancelled => 'Cancelled',
-      };
+    BookingFilter.upcoming => 'Upcoming',
+    BookingFilter.completed => 'Completed',
+    BookingFilter.cancelled => 'Cancelled',
+  };
 }
 
 class _CountTile extends StatelessWidget {
@@ -74,9 +74,7 @@ class _CountTile extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              count == null
-                  ? '--'
-                  : count!.toString().padLeft(2, '0'),
+              count == null ? '--' : count!.toString().padLeft(2, '0'),
               style: const TextStyle(
                 fontFamily: HFFonts.display,
                 fontWeight: FontWeight.w400,

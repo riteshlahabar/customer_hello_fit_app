@@ -130,7 +130,16 @@ class _HFTextFieldState extends State<HFTextField> {
                   ),
                   decoration: InputDecoration(
                     isCollapsed: true,
+                    // The theme gives every input an outlined pill; here the pill is
+                    // the container above, so every state's border is cleared --
+                    // `border` alone is not enough, enabled/focused override it.
                     border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
+                    disabledBorder: InputBorder.none,
+                    errorBorder: InputBorder.none,
+                    focusedErrorBorder: InputBorder.none,
+                    filled: false,
                     counterText: '',
                     hintText: widget.hint,
                     hintStyle: const TextStyle(

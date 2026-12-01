@@ -88,6 +88,9 @@ class _ExploreSearchFieldState extends ConsumerState<ExploreSearchField> {
               decoration: const InputDecoration(
                 isDense: true,
                 border: InputBorder.none,
+                enabledBorder: InputBorder.none,
+                focusedBorder: InputBorder.none,
+                filled: false,
                 hintText: 'Trainer name or fitness goal...',
                 hintStyle: TextStyle(
                   fontFamily: HFFonts.body,

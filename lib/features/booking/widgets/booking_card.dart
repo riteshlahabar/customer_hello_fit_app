@@ -2,10 +2,13 @@ import 'package:flutter/material.dart';
 
 import '../../../app/widgets/pending_screen.dart';
 import '../../../core/theme/tokens.dart';
+import '../../payment/payment_method_screen.dart';
+import '../booking_detail_screen.dart';
 import '../booking_status.dart';
 import '../data/booking_detail_models.dart';
 import 'booking_card_details.dart';
 import 'booking_card_parts.dart';
+import 'session_code_card.dart';
 
 /// Page 27's `.card` — one booking.
 ///
@@ -24,21 +27,59 @@ class BookingCard extends StatelessWidget {
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
-      child: Container(
-        padding: const EdgeInsets.all(13),
-        decoration: BoxDecoration(
-          color: HFColors.listCardFill,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: HFColors.listCardBorder),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            BookingCardTop(booking: booking, chip: chip),
-            BookingCardTrainer(booking: booking),
-            BookingCardDetails(session: booking.firstSession),
-            _Bottom(booking: booking, chip: chip),
-          ],
+      // The state in colour as well as in words (client, 27-11-2026): a 4px
+      // edge in the chip's own ink, so a glance down the list separates what
+      // is paid from what is owed. The three washes are page 27's own
+      // `.status` colours, not new ones.
+      //
+      // **A stripe, not a `BorderSide`.** A `Border` whose four sides differ
+      // in colour cannot carry a `borderRadius` — Flutter asserts
+      // "a borderRadius can only be given on borders with uniform colors"
+      // while painting, and because the assertion fires in `paint` the whole
+      // list paints nothing: the cards vanish rather than merely losing the
+      // edge. So the border stays uniform and the colour is a 4px child
+      // clipped to the same 18 radius.
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(18),
+        child: Container(
+          decoration: BoxDecoration(
+            color: HFColors.listCardFill,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: HFColors.listCardBorder),
+          ),
+          // A `Stack` and not a stretched `Row`: the card lives in a list, so
+          // its height is unbounded while it lays out, and
+          // `CrossAxisAlignment.stretch` would hand the stripe `h=Infinity`.
+          // The content is the only unpositioned child, so it sizes the card
+          // and the stripe then spans whatever height that came to.
+          child: Stack(
+            children: [
+              Padding(
+                // 13 all round, plus the stripe's 4 on the left so the text
+                // keeps the design's inset from the fill, not from the edge.
+                padding: const EdgeInsets.fromLTRB(17, 13, 13, 13),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    BookingCardTop(booking: booking, chip: chip),
+                    BookingCardTrainer(booking: booking),
+                    // Client, 27-11-2026: the code has to be readable
+                    // without opening the booking.
+                    SessionCodeCard(sessions: booking.sessions, compact: true),
+                    BookingCardDetails(session: booking.firstSession),
+                    _Bottom(booking: booking, chip: chip),
+                  ],
+                ),
+              ),
+              Positioned(
+                left: 0,
+                top: 0,
+                bottom: 0,
+                width: 4,
+                child: ColoredBox(color: chipInkFor(chip)),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -70,11 +111,8 @@ class _Bottom extends StatelessWidget {
         _Action(
           label: 'Details',
           primary: false,
-          onTap: () => PendingScreen.push(
-            context,
-            title: 'Booking ${booking.code}',
-            designPage: 'Page 29 Booking Details',
-          ),
+          // Page 29 is built as of 27-11-2026 — the stand-in is gone.
+          onTap: () => BookingDetailScreen.push(context, booking.id),
         ),
         if (chip.actionLabel case final label?)
           Padding(
@@ -82,11 +120,16 @@ class _Bottom extends StatelessWidget {
             child: _Action(
               label: label,
               primary: true,
-              onTap: () => PendingScreen.push(
-                context,
-                title: label,
-                designPage: chip.actionDesignPage!,
-              ),
+              // Pay Now is live as of 28-11-2026: page 23 takes the method
+              // and page 24 settles it. The other two actions still name an
+              // unbuilt design (53 Submit Review, 32 Session Details).
+              onTap: () => chip == BookingChip.pending
+                  ? PaymentMethodScreen.push(context, booking.id)
+                  : PendingScreen.push(
+                      context,
+                      title: label,
+                      designPage: chip.actionDesignPage!,
+                    ),
             ),
           ),
       ],

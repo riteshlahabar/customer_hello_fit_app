@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/tokens.dart';
 import 'bookings_controller.dart';
+import 'widgets/book_session_button.dart';
 import 'widgets/bookings_counts.dart';
 import 'widgets/bookings_header.dart';
 import 'widgets/bookings_list.dart';
@@ -24,21 +25,37 @@ class BookingsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return SafeArea(
-      bottom: false,
-      child: RefreshIndicator(
-        color: HFColors.primary,
-        onRefresh: () => refreshBookings(ref),
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, HFSpacing.lg),
-          children: const [
-            BookingsHeader(),
-            BookingsTabs(),
-            BookingsCounts(),
-            BookingsList(),
-          ],
+    // No `SafeArea` here: `CustomerShell` owns the status-bar inset for
+    // every tab (client, 27-11-2026 — one app bar for all screens).
+    // Stack, not a bare list: `Book Session` floats in the bottom corner
+    // (client, 28-11-2026) so it is reachable without scrolling past the
+    // cards, and the list pads past it so the last card stays readable.
+    return Stack(
+      children: [
+        RefreshIndicator(
+          color: HFColors.primary,
+          onRefresh: () => refreshBookings(ref),
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(
+              20,
+              0,
+              20,
+              HFSpacing.lg + BookSessionButton.reservedHeight,
+            ),
+            children: const [
+              BookingsHeader(),
+              BookingsTabs(),
+              BookingsCounts(),
+              BookingsList(),
+            ],
+          ),
         ),
-      ),
+        const Positioned(
+          right: 20,
+          bottom: 16,
+          child: BookSessionButton(),
+        ),
+      ],
     );
   }
 }

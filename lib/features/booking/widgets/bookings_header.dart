@@ -1,29 +1,21 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/widgets/hf_brand_header.dart';
 import '../../../core/widgets/hf_page_title.dart';
 
-/// Page 27's `header` and the `.eyebrow` / `h1` / `.sub` block under it.
+/// Page 27's `.eyebrow` / `.sub` block.
 ///
-/// Both halves are now shared: pages 40 and 43 draw the same brand bar and
-/// the same title block, so they live in `core/widgets/` and this file is
-/// only page 27's copy.
+/// **The brand bar and the `My Bookings` heading are gone from here** (client,
+/// 27-11-2026): the heading is in the app bar now and the logo is out of the
+/// app altogether bar splash, the intro and login. What is left is the one
+/// line the bar does not say.
 class BookingsHeader extends StatelessWidget {
   const BookingsHeader({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return const Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        HFBrandHeader(),
-        HFPageTitle(
-          eyebrow: 'YOUR FITNESS JOURNEY',
-          title: 'My Bookings',
-          sub: 'Manage your sessions and keep your fitness plans on track.',
-        ),
-        SizedBox(height: 2),
-      ],
+    return const HFPageTitle(
+      eyebrow: 'YOUR FITNESS JOURNEY',
+      sub: 'Manage your sessions and keep your fitness plans on track.',
     );
   }
 }

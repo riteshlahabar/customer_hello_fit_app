@@ -45,19 +45,30 @@ class ExploreTrainerTile extends StatelessWidget {
             borderRadius: BorderRadius.circular(15),
             border: Border.all(color: HFColors.listCardBorder),
           ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              SizedBox(width: 112, child: _Photo(trainer: trainer)),
-              Expanded(
-                child: ExploreTrainerInfo(
-                  trainer: trainer,
-                  saved: saved,
-                  onToggleSaved: onToggleSaved,
-                  onOpen: onOpen,
+          // **`IntrinsicHeight` is what makes this card render at all.**
+          // `CrossAxisAlignment.stretch` asks the Row for a tight cross-axis
+          // constraint, and inside a `ListView` the height arrives unbounded
+          // — so the Row threw "BoxConstraints forces an infinite height" on
+          // every tile, and page 10 showed no trainers however many the
+          // search returned. That is the client's report of 27-11-2026, and
+          // the `minHeight: 137` above was never a maximum, so it could not
+          // save it. The photograph still fills the card's full height, which
+          // is why `stretch` is here in the first place.
+          child: IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SizedBox(width: 112, child: _Photo(trainer: trainer)),
+                Expanded(
+                  child: ExploreTrainerInfo(
+                    trainer: trainer,
+                    saved: saved,
+                    onToggleSaved: onToggleSaved,
+                    onOpen: onOpen,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

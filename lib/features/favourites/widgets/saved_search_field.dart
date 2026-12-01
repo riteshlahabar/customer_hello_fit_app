@@ -71,6 +71,9 @@ class _SavedSearchFieldState extends ConsumerState<SavedSearchField> {
                 isDense: true,
                 contentPadding: EdgeInsets.zero,
                 border: InputBorder.none,
+                enabledBorder: InputBorder.none,
+                focusedBorder: InputBorder.none,
+                filled: false,
                 hintText: 'Search trainers or specialties...',
                 hintStyle: TextStyle(
                   fontFamily: HFFonts.body,

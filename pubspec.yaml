@@ -38,6 +38,10 @@ dependencies:
   go_router: ^18.1.2
   dio: ^5.11.1
   flutter_secure_storage: ^11.2.0
+  # The payment gateway sheet, PDF 3.7 (28-11-2026).
+  razorpay_flutter: ^1.4.5
+  # The profile photo (client, 27-11-2026). Same version trainer_app uses.
+  image_picker: ^1.2.0
 
 dev_dependencies:
   flutter_test:

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/tokens.dart';
-import '../../core/widgets/hf_brand_header.dart';
 import '../../core/widgets/hf_page_title.dart';
 import 'saved_controller.dart';
 import 'saved_trainers_controller.dart';
@@ -24,31 +23,27 @@ class SavedScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return SafeArea(
-      bottom: false,
-      child: RefreshIndicator(
-        color: HFColors.primary,
-        onRefresh: () async {
-          // The ids first: the list watches them, so invalidating the ids
-          // alone would refetch the cards and then refetch them again.
-          ref.invalidate(savedTrainerIdsProvider);
-          await ref.read(savedTrainersProvider.future);
-        },
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, HFSpacing.lg),
-          children: const [
-            HFBrandHeader(),
-            HFPageTitle(
-              eyebrow: 'YOUR FITNESS FAVOURITES',
-              title: 'Saved Trainers',
-              sub: 'Your go-to fitness experts, all in one place.',
-              titleSize: 31,
-            ),
-            SavedSearchField(),
-            SavedFilterChips(),
-            SavedList(),
-          ],
-        ),
+    // No `SafeArea` here: `CustomerShell` owns the status-bar inset for
+    // every tab (client, 27-11-2026 — one app bar for all screens).
+    return RefreshIndicator(
+      color: HFColors.primary,
+      onRefresh: () async {
+        // The ids first: the list watches them, so invalidating the ids
+        // alone would refetch the cards and then refetch them again.
+        ref.invalidate(savedTrainerIdsProvider);
+        await ref.read(savedTrainersProvider.future);
+      },
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, HFSpacing.lg),
+        children: const [
+          HFPageTitle(
+            eyebrow: 'YOUR FITNESS FAVOURITES',
+            sub: 'Your go-to fitness experts, all in one place.',
+          ),
+          SavedSearchField(),
+          SavedFilterChips(),
+          SavedList(),
+        ],
       ),
     );
   }

@@ -12,6 +12,7 @@ import '../features/profile/data/profile_repository.dart';
 import '../features/providers/data/provider_repository.dart';
 import '../features/reviews/data/review_repository.dart';
 import '../features/serviceability/data/serviceability_repository.dart';
+import '../features/support/data/support_repository.dart';
 import 'network/api_client.dart';
 import 'storage/onboarding_store.dart';
 import 'storage/token_store.dart';
@@ -100,4 +101,10 @@ final reviewRepositoryProvider = Provider<ReviewRepository>((ref) {
 final notificationRepositoryProvider =
     Provider<NotificationRepository>((ref) {
   return NotificationRepository(api: ref.watch(apiClientProvider));
+});
+
+/// §3.11 support contact information. Read-only — the client settled Support
+/// as contact-only on 27-11-2026, so there is no inquiry route to call.
+final supportRepositoryProvider = Provider<SupportRepository>((ref) {
+  return SupportRepository(api: ref.watch(apiClientProvider));
 });

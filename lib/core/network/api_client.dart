@@ -29,9 +29,17 @@ class ApiClient {
     );
   }
 
-  /// 10.0.2.2 is the host machine as seen from the Android emulator;
-  /// localhost there would be the emulator itself.
-  static const defaultBaseUrl = 'https://hellofit.turnkeyinfotech.live/api/v1';
+  /// The deployed API. Both web hosts proxy `/api/` to the same NestJS process
+  /// (`deploy/nginx/hellofit.conf`), so one base URL serves every client.
+  ///
+  /// Override for local work — 10.0.2.2 is the host machine as seen from the
+  /// Android emulator, where localhost would be the emulator itself:
+  ///   emulator — `--dart-define=API_BASE_URL=http://10.0.2.2:3000/api/v1`
+  ///   handset  — `--dart-define=API_BASE_URL=http://<LAN-IP>:3000/api/v1`
+  static const defaultBaseUrl = String.fromEnvironment(
+    'API_BASE_URL',
+    defaultValue: 'https://hellofit.turnkeyinfotech.live/api/v1',
+  );
 
   final Dio _dio;
   final TokenStore _tokenStore;
@@ -107,6 +115,33 @@ class ApiClient {
     T Function(dynamic data)? parse,
   }) =>
       _send(() => _dio.delete(path, data: body), parse);
+
+  /// Multipart POST of one file, as `file` — the shape every upload route on
+  /// this API takes. Ported from `trainer_app`, which has had it since
+  /// 19-11-2026; the customer app needed it for the profile photo
+  /// (`POST /app/customer/profile/photo`, live since 27-11-2026).
+  ///
+  /// **The `FormData` is built per attempt, deliberately.** A `FormData` is
+  /// single-use and [_send] replays the request after a token refresh, so a
+  /// body built once would be posted a second time already consumed — which
+  /// fails as a malformed request rather than as an auth problem, and is a
+  /// miserable thing to debug.
+  Future<ApiResult<T>> upload<T>(
+    String path, {
+    required String filePath,
+    Map<String, dynamic> fields = const {},
+    T Function(dynamic data)? parse,
+  }) {
+    Future<Response<dynamic>> post() async => _dio.post(
+          path,
+          data: FormData.fromMap({
+            ...fields,
+            'file': await MultipartFile.fromFile(filePath),
+          }),
+        );
+
+    return _send(post, parse);
+  }
 
   /// Runs the request, retries once after a successful token refresh, and
   /// converts whatever comes back into an ApiResult.

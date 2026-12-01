@@ -13,18 +13,7 @@ class BookingCardTop extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (wash, ink) = switch (chip) {
-      BookingChip.confirmed ||
-      BookingChip.completed => (HFColors.bookingOkWash, HFColors.bookingOkInk),
-      BookingChip.pending => (
-          HFColors.bookingPendingWash,
-          HFColors.bookingPendingInk,
-        ),
-      BookingChip.cancelled => (
-          HFColors.bookingCancelWash,
-          HFColors.bookingCancelInk,
-        ),
-    };
+    final (wash, ink) = chipColoursFor(chip);
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 11),
@@ -149,3 +138,21 @@ class BookingCardTrainer extends StatelessWidget {
   }
 }
 
+/// The chip's own ink, as the card's left edge uses it (client, 27-11-2026).
+///
+/// One mapping, read by both the chip and the stripe, so the two can never
+/// disagree about what colour a state is.
+(Color wash, Color ink) chipColoursFor(BookingChip chip) => switch (chip) {
+  BookingChip.confirmed ||
+  BookingChip.completed => (HFColors.bookingOkWash, HFColors.bookingOkInk),
+  BookingChip.pending => (
+    HFColors.bookingPendingWash,
+    HFColors.bookingPendingInk,
+  ),
+  BookingChip.cancelled => (
+    HFColors.bookingCancelWash,
+    HFColors.bookingCancelInk,
+  ),
+};
+
+Color chipInkFor(BookingChip chip) => chipColoursFor(chip).$2;

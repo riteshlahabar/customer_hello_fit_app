@@ -17,12 +17,12 @@ class SessionSlot {
   });
 
   factory SessionSlot.fromJson(Map<String, dynamic> json) => SessionSlot(
-        fromMinute: asInt(json['fromMinute']),
-        toMinute: asInt(json['toMinute']),
-        fromTime: asString(json['fromTime']),
-        toTime: asString(json['toTime']),
-        availableInstructors: asInt(json['availableInstructors']),
-      );
+    fromMinute: asInt(json['fromMinute']),
+    toMinute: asInt(json['toMinute']),
+    fromTime: asString(json['fromTime']),
+    toTime: asString(json['toTime']),
+    availableInstructors: asInt(json['availableInstructors']),
+  );
 
   final int fromMinute;
   final int toMinute;

@@ -18,6 +18,7 @@ class CustomerProfile {
     required this.isComplete,
     required this.isBlocked,
     this.email,
+    this.photoUrl,
     this.dob,
     this.goal,
     this.healthNotes,
@@ -34,6 +35,9 @@ class CustomerProfile {
       gender: asString(json['gender'], fallback: 'UNDISCLOSED'),
       mobile: asString(user['mobile']),
       email: user['email'] as String?,
+      // The photo column landed 27-11-2026 and the profile read returns it.
+      // Null is the normal case: initials stand in, as they always have.
+      photoUrl: json['photoUrl'] as String?,
       trustBand: asString(json['trustBand'], fallback: 'NEW'),
       referralCode: asString(json['referralCode']),
       isComplete: asBool(json['isComplete']),
@@ -58,6 +62,10 @@ class CustomerProfile {
   final String gender;
   final String mobile;
   final String? email;
+
+  /// A public URL, servable straight into an `Image.network`. Null until the
+  /// customer uploads one, and again after they remove it.
+  final String? photoUrl;
 
   /// NEW, BUILDING, TRUSTED or WATCH. Derived server-side, never editable.
   final String trustBand;
@@ -92,18 +100,18 @@ class Address {
   });
 
   factory Address.fromJson(Map<String, dynamic> json) => Address(
-        id: asString(json['id']),
-        label: asString(json['label']),
-        line1: asString(json['line1']),
-        line2: json['line2'] as String?,
-        landmark: json['landmark'] as String?,
-        pincode: asString(json['pincode']),
-        isDefault: asBool(json['isDefault']),
-        accessNotes: json['accessNotes'] as String?,
-        areaId: json['areaId'] as String?,
-        areaName: asMap(json['area'])['name'] as String?,
-        cityName: asMap(json['city'])['name'] as String?,
-      );
+    id: asString(json['id']),
+    label: asString(json['label']),
+    line1: asString(json['line1']),
+    line2: json['line2'] as String?,
+    landmark: json['landmark'] as String?,
+    pincode: asString(json['pincode']),
+    isDefault: asBool(json['isDefault']),
+    accessNotes: json['accessNotes'] as String?,
+    areaId: json['areaId'] as String?,
+    areaName: asMap(json['area'])['name'] as String?,
+    cityName: asMap(json['city'])['name'] as String?,
+  );
 
   final String id;
   final String label;
@@ -122,10 +130,10 @@ class Address {
 
   /// What a card shows under the label.
   String get oneLine => [
-        line1,
-        if (line2 != null && line2!.isNotEmpty) line2,
-        if (areaName != null) areaName,
-        if (cityName != null) cityName,
-        pincode,
-      ].join(', ');
+    line1,
+    if (line2 != null && line2!.isNotEmpty) line2,
+    if (areaName != null) areaName,
+    if (cityName != null) cityName,
+    pincode,
+  ].join(', ');
 }

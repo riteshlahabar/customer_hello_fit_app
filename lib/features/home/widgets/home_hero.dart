@@ -19,7 +19,10 @@ class HomeHero extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 20),
       child: Container(
-        height: 177,
+        // A min, not a fixed height: at a larger system text scale the body
+        // line wraps once more and 177 overflowed by ~12px. The card grows
+        // instead, and still matches the design at the default scale.
+        constraints: const BoxConstraints(minHeight: 177),
         padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(17),
@@ -70,7 +73,7 @@ class HomeHero extends StatelessWidget {
                 ),
               ),
             ),
-            const Spacer(),
+            const SizedBox(height: 12),
             _HeroButton(onPressed: onExplore),
           ],
         ),

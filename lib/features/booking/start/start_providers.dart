@@ -1,0 +1,45 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/network/api_result.dart';
+import '../../../core/providers.dart';
+import '../../catalog/data/catalog_models.dart';
+import '../../catalog/data/package_models.dart';
+
+/// The booking flow's first two questions, in the website's order:
+/// `GET /services`, then `GET /packages?serviceId=` for the one picked.
+///
+/// Both are `skipAuth` masters, so they are cached for the session rather
+/// than per screen — the start screen is pushed and popped repeatedly and the
+/// service list does not change between two bookings.
+
+/// Every live service, for the dropdown. Fails soft to an empty list; the
+/// screen says so rather than showing a dead control.
+final bookableServicesProvider = FutureProvider<List<ServiceSummary>>((
+  ref,
+) async {
+  final result = await ref.watch(catalogRepositoryProvider).services();
+
+  return switch (result) {
+    ApiSuccess(:final data) => data,
+    ApiFailure() => const [],
+  };
+});
+
+/// The packages sold on one service, **priced** — passing `serviceId` is what
+/// fills `price` and `perSessionPrice`, because a package holds a percent and
+/// the money is the service's rate.
+///
+/// A failure throws here rather than failing soft: a package is required, so
+/// an empty-looking list would read as "this service cannot be booked" when
+/// the truth is the request did not land.
+final servicePackagesProvider =
+    FutureProvider.family<List<ServicePackage>, String>((ref, serviceId) async {
+      final result = await ref
+          .watch(catalogRepositoryProvider)
+          .packages(serviceId: serviceId);
+
+      return switch (result) {
+        ApiSuccess(:final data) => data,
+        ApiFailure(:final message) => throw Exception(message),
+      };
+    });

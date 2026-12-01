@@ -17,7 +17,7 @@ import 'trainer_card.dart';
 class HomeTrainers extends ConsumerWidget {
   const HomeTrainers({super.key, required this.onSelect});
 
-  /// Page 15 Trainer Profile is not built yet; a tap goes to Explore for now.
+  /// Opens that trainer's profile (page 15, built 27-11-2026).
   final ValueChanged<ProviderSummary> onSelect;
 
   @override

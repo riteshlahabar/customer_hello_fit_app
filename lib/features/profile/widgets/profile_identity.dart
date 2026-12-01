@@ -1,16 +1,16 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/text/initials.dart';
 import '../../../core/theme/tokens.dart';
 import '../data/profile_models.dart';
+import 'profile_photo.dart';
 
 /// Page 40's `.profile` panel — avatar, name, email, verified line.
 ///
-/// **The design's `.avatar` is a photograph and there is no photo column.**
-/// §3.2's payload is name, gender, mobile, email, dob, goal and health notes,
-/// and there is no customer upload route, so the slot is drawn with initials —
-/// the same substitution page 09's header makes, in this design's rounded
-/// square rather than a circle. Owed to the client with pages 05/07/09.
+/// **The `.avatar` is a real photograph since 27-11-2026** (client), now that
+/// `customer_profiles.photo_url` and the two upload routes exist. It is
+/// `ProfilePhoto`, which falls back to initials — which is what this slot
+/// drew from 24-11-2026, when there was no column at all. Page 09`s header
+/// still draws initials only.
 ///
 /// **"✓ Verified Member" is read as mobile-verified**, which is true by
 /// construction rather than a column: auth is OTP-only, so an account cannot
@@ -39,7 +39,7 @@ class ProfileIdentity extends StatelessWidget {
       ),
       child: Row(
         children: [
-          _Avatar(name: profile.name),
+          ProfilePhoto(profile: profile),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -97,8 +97,8 @@ class _Standing extends StatelessWidget {
     return Text(
       blocked
           ? (reason == null || reason.isEmpty
-              ? 'Account on hold — you cannot book right now'
-              : 'Account on hold — $reason')
+                ? 'Account on hold — you cannot book right now'
+                : 'Account on hold — $reason')
           : '✓ Mobile verified',
       style: TextStyle(
         fontFamily: HFFonts.body,
@@ -107,40 +107,6 @@ class _Standing extends StatelessWidget {
         height: 1.5,
         color: blocked ? HFColors.bookingCancelInk : HFColors.memberVerifiedInk,
       ),
-    );
-  }
-}
-
-/// `.avatar` — 65px, 18px radius, a 3px `--soft` ring, drawn with initials.
-class _Avatar extends StatelessWidget {
-  const _Avatar({required this.name});
-
-  final String name;
-
-  @override
-  Widget build(BuildContext context) {
-    final initials = hfInitials(name);
-
-    return Container(
-      height: 65,
-      width: 65,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: HFColors.iconWash,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: HFColors.panelSoft, width: 3),
-      ),
-      child: initials.isEmpty
-          ? const Icon(Icons.person_outline, size: 28, color: HFColors.primary)
-          : Text(
-              initials,
-              style: const TextStyle(
-                fontFamily: HFFonts.body,
-                fontSize: 20,
-                fontWeight: FontWeight.w700,
-                color: HFColors.primary,
-              ),
-            ),
     );
   }
 }

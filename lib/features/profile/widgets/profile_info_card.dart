@@ -7,11 +7,7 @@ import '../../../core/theme/tokens.dart';
 /// Two sections draw it — Personal Information and Account — so the card, the
 /// hairline between rows and the `.ico` plate live here once.
 class ProfileInfoCard extends StatelessWidget {
-  const ProfileInfoCard({
-    super.key,
-    required this.heading,
-    required this.rows,
-  });
+  const ProfileInfoCard({super.key, required this.heading, required this.rows});
 
   final String heading;
   final List<Widget> rows;
@@ -130,11 +126,7 @@ class ProfileInfoRow extends StatelessWidget {
             ),
           ),
           if (onTap != null)
-            const Icon(
-              Icons.chevron_right,
-              size: 18,
-              color: HFColors.taupe,
-            ),
+            const Icon(Icons.chevron_right, size: 18, color: HFColors.taupe),
         ],
       ),
     );
