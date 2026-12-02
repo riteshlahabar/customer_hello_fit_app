@@ -22,4 +22,4 @@ The one rule that matters most here, repeated because this is the directory it g
 the old dual-shell code and the "Continue as" chooser — leftover, not the target.
 `pubspec.yaml`, the `.iml` and `README.md` still carry the old package name.
 
-Day-to-day history is in `../worklog/`. Read the latest entry before trusting `../state/`.
+Pending and completed points: `../state/pending-completed.md` — read it first. There is no work log and no resume file (01-12-2026).

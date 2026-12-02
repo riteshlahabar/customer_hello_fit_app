@@ -41,30 +41,51 @@ abstract final class HfDate {
     }
 
     // An ISO instant for a `date` column is midnight UTC. Reading it in local
-    // time would shift the day backwards everywhere east of Greenwich, so the
-    // calendar day is taken from the UTC fields, not the local ones.
+    // time would shift the day backwards everywhere east of Greenwich, so a
+    // date-only string keeps its own fields.
     final iso = DateTime.tryParse(text);
     if (iso == null) return null;
 
-    return text.length <= 10
-        ? DateTime(iso.year, iso.month, iso.day)
-        : DateTime(
-            iso.toUtc().year,
-            iso.toUtc().month,
-            iso.toUtc().day,
-            iso.toLocal().hour,
-            iso.toLocal().minute,
-            iso.toLocal().second,
-          );
+    if (text.length <= 10) return DateTime(iso.year, iso.month, iso.day);
+
+    // A real instant is read on the **Asia/Kolkata** clock (02-12-2026). It
+    // used to take the day from the UTC fields and the clock from the local
+    // ones, which disagree with each other after 18:30 IST — 20:00Z printed
+    // as "02-12-2026 01:30" when it is already 01:30 on the 3rd in India.
+    final ist = _ist(iso);
+
+    return DateTime(
+      ist.year,
+      ist.month,
+      ist.day,
+      ist.hour,
+      ist.minute,
+      ist.second,
+    );
   }
 
-  /// A calendar day as a person reads it: `25-11-2026`.
-  static String format(DateTime date) =>
-      '${_two(date.day)}-${_two(date.month)}-${date.year}';
+  /// The project timezone: a fixed +05:30, India having no daylight saving.
+  /// Matches the API's `common/dates/timezone.ts`.
+  static const Duration _istOffset = Duration(hours: 5, minutes: 30);
 
-  /// A day with the clock: `25-11-2026 09:30:00`.
-  static String formatDateTime(DateTime at) =>
-      '${format(at)} ${_two(at.hour)}:${_two(at.minute)}:${_two(at.second)}';
+  /// Moves a **UTC** value onto the IST wall clock; leaves a local one alone.
+  /// A value this class built is already a local calendar day and shifting it
+  /// again would move it.
+  static DateTime _ist(DateTime value) =>
+      value.isUtc ? value.add(_istOffset) : value;
+
+  /// A calendar day as a person reads it: `25-11-2026`.
+  static String format(DateTime date) {
+    final ist = _ist(date);
+    return '${_two(ist.day)}-${_two(ist.month)}-${ist.year}';
+  }
+
+  /// A day with the clock, in IST: `25-11-2026 09:30:00`.
+  static String formatDateTime(DateTime at) {
+    final ist = _ist(at);
+    return '${format(at)} '
+        '${_two(ist.hour)}:${_two(ist.minute)}:${_two(ist.second)}';
+  }
 
   /// What a request body carries for a session date.
   ///
