@@ -1,0 +1,75 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../../core/theme/tokens.dart';
+import '../../data/question_models.dart';
+import '../after_booking_screen.dart';
+import '../questionnaire_providers.dart';
+
+/// "Complete health questionnaire" on the booking detail, until the
+/// AFTER_BOOKING set is in. Hidden while the questions load, when there are
+/// none, on a cancelled booking, and once answered — by `BE`'s flag or by a
+/// submit from this app.
+class QuestionnairePrompt extends ConsumerWidget {
+  const QuestionnairePrompt({
+    super.key,
+    required this.bookingId,
+    required this.answered,
+    required this.cancelled,
+  });
+
+  final String bookingId;
+  final bool answered;
+  final bool cancelled;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final doneHere = ref.watch(afterBookingDoneProvider).contains(bookingId);
+    final questions = ref
+        .watch(questionsProvider(QuestionStage.afterBooking))
+        .value;
+    if (answered || cancelled || doneHere) return const SizedBox.shrink();
+    if (questions == null || questions.isEmpty) return const SizedBox.shrink();
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 14),
+      child: Material(
+        color: HFColors.iconWash,
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: () => AfterBookingScreen.push(context, bookingId),
+          child: Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: HFColors.checkWash),
+            ),
+            child: const Row(
+              children: [
+                Icon(
+                  Icons.assignment_outlined,
+                  size: 20,
+                  color: HFColors.primary,
+                ),
+                SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    'Complete health questionnaire',
+                    style: TextStyle(
+                      fontFamily: HFFonts.body,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: HFColors.ink,
+                    ),
+                  ),
+                ),
+                Icon(Icons.chevron_right, size: 18, color: HFColors.primary),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

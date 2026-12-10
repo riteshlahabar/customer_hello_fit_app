@@ -5,6 +5,7 @@ import '../../core/dates/hf_date.dart';
 import '../../core/network/api_result.dart';
 import '../../core/providers.dart';
 import '../../core/theme/tokens.dart';
+import '../questionnaire/presentation/widgets/questionnaire_prompt.dart';
 import 'data/booking_detail_models.dart';
 import 'widgets/booking_detail_parts.dart';
 import 'widgets/session_code_card.dart';
@@ -97,6 +98,11 @@ class _Body extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(20, 14, 20, HFSpacing.xl),
       children: [
         BookingDetailHead(detail: detail),
+        QuestionnairePrompt(
+          bookingId: detail.id,
+          answered: detail.afterBookingAnswered == true,
+          cancelled: detail.cancelReason?.isNotEmpty == true,
+        ),
         BookingTrainerRow(session: first),
         SessionCodeCard(sessions: detail.sessions),
         const BookingSectionHead('Session details'),

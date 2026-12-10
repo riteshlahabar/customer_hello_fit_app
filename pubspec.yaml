@@ -38,6 +38,12 @@ dependencies:
   go_router: ^18.1.2
   dio: ^5.11.1
   flutter_secure_storage: ^11.2.0
+  # Push notifications (FCM). firebase_core is the required host for it.
+  firebase_core: ^4.3.1
+  firebase_messaging: ^16.0.4
+  # Phone OTP (client, 03-12-2026) — the code is verified by Firebase, the
+  # session is still this backend JWT.
+  firebase_auth: ^6.4.0
   # The payment gateway sheet, PDF 3.7 (28-11-2026).
   razorpay_flutter: ^1.4.5
   # The profile photo (client, 27-11-2026). Same version trainer_app uses.

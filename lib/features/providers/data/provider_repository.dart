@@ -42,32 +42,34 @@ class ProviderRepository {
     ProviderSort? sort,
     int? page,
     int? limit,
-  }) =>
-      _api.get(
-        '/providers',
-        skipAuth: true,
-        query: {
-          'serviceId': ?serviceId,
-          // Repeated values are sent comma-separated; the DTO splits them.
-          if (categoryIds.isNotEmpty) 'categoryId': categoryIds.join(','),
-          'cityId': ?cityId,
-          'areaId': ?areaId,
-          'maxPrice': ?maxPrice,
-          'minRating': ?minRating,
-          if (query != null && query.isNotEmpty) 'q': query,
-          'sort': ?sort?.wire,
-          'page': ?page,
-          'limit': ?limit,
-        },
-        parse: (data) => asMapList(data).map(ProviderSummary.fromJson).toList(),
-      );
+    bool restricted = false,
+  }) => _api.get(
+    '/providers',
+    skipAuth: true,
+    query: {
+      'serviceId': ?serviceId,
+      // Repeated values are sent comma-separated; the DTO splits them.
+      if (categoryIds.isNotEmpty) 'categoryId': categoryIds.join(','),
+      'cityId': ?cityId,
+      'areaId': ?areaId,
+      'maxPrice': ?maxPrice,
+      'minRating': ?minRating,
+      if (query != null && query.isNotEmpty) 'q': query,
+      'sort': ?sort?.wire,
+      'page': ?page,
+      'limit': ?limit,
+      // Tier 3/4 only — a "Yes" to a restricting health question.
+      if (restricted) 'restricted': true,
+    },
+    parse: (data) => asMapList(data).map(ProviderSummary.fromJson).toList(),
+  );
 
   /// US-C08. 404 when the provider is not publicly visible.
   Future<ApiResult<ProviderDetail>> provider(String id) => _api.get(
-        '/providers/$id',
-        skipAuth: true,
-        parse: (data) => ProviderDetail.fromJson(asMap(data)),
-      );
+    '/providers/$id',
+    skipAuth: true,
+    parse: (data) => ProviderDetail.fromJson(asMap(data)),
+  );
 
   Future<ApiResult<ProviderReviews>> reviews(String id, {int? limit}) =>
       _api.get(

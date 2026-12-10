@@ -4,11 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/hf_page_title.dart';
 import 'data/profile_models.dart';
-import 'edit_profile_screen.dart';
 import 'profile_providers.dart';
-import 'widgets/profile_edit_button.dart';
 import 'widgets/profile_identity.dart';
-import 'widgets/profile_logout_button.dart';
 import 'widgets/profile_personal_info.dart';
 import 'widgets/profile_stats.dart';
 
@@ -34,6 +31,11 @@ import 'widgets/profile_stats.dart';
 /// nowhere and the app had no way out of a session. It is drawn on the
 /// failed state too — a customer whose profile will not load is exactly the
 /// one who needs to sign out.
+///
+/// **Edit Profile and Log Out moved to the drawer** (client, 10-12-2026),
+/// with the rest of the app's menu; this screen is the account read-out and
+/// the photo. Profile is no longer a bottom-bar tab — the drawer and Home's
+/// app-bar photo open it.
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
 
@@ -53,33 +55,15 @@ class ProfileScreen extends ConsumerWidget {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, HFSpacing.lg),
         children: [
-          HFPageTitle(
-            eyebrow: 'YOUR ACCOUNT',
-            // Page 41 Edit Profile is unbuilt; the button names it rather
-            // than doing nothing.
-            trailing: ProfileEditButton(
-              onTap: () => switch (profile) {
-                // Page 41 needs the row it is editing, so the button is live
-                // only once the profile has loaded.
-                AsyncData(:final value) => EditProfileScreen.push(
-                  context,
-                  value,
-                ),
-                _ => null,
-              },
-            ),
-          ),
+          const HFPageTitle(eyebrow: 'YOUR ACCOUNT'),
           ...switch (profile) {
             AsyncData(:final value) => _body(value),
+            // Log Out is in the drawer, which a failed read cannot hide.
             AsyncError(:final error) => [
               _Failed(
                 message: error.toString(),
                 onRetry: () => ref.invalidate(customerProfileProvider),
               ),
-              // The way out has to survive a failed read, or the one
-              // customer who cannot load their profile is also the one
-              // who cannot sign out of the account.
-              const ProfileLogoutButton(),
             ],
             // The whole screen is this one payload, so it waits as a whole
             // rather than drawing empty rows that then fill in.
@@ -101,7 +85,6 @@ class ProfileScreen extends ConsumerWidget {
     ProfileIdentity(profile: profile),
     const ProfileStats(),
     ProfilePersonalInfo(profile: profile),
-    const ProfileLogoutButton(),
   ];
 }
 

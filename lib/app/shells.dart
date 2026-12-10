@@ -21,7 +21,11 @@ class ShellTab {
 /// `CustomerTab` in `customer_tab.dart`, and this one's fourth tab was
 /// "Progress", which pointed at the out-of-scope workout module.
 const instructorTabs = <ShellTab>[
-  ShellTab(label: 'Today', icon: Icons.wb_sunny_outlined, body: _Placeholder('Today')),
+  ShellTab(
+    label: 'Today',
+    icon: Icons.wb_sunny_outlined,
+    body: _Placeholder('Today'),
+  ),
   ShellTab(
     label: 'Schedule',
     icon: Icons.calendar_month_outlined,
@@ -78,10 +82,8 @@ class _ScaffoldWithBottomNavState extends State<ScaffoldWithBottomNav> {
         onDestinationSelected: (value) => setState(() => _index = value),
         destinations: widget.tabs
             .map(
-              (tab) => NavigationDestination(
-                icon: Icon(tab.icon),
-                label: tab.label,
-              ),
+              (tab) =>
+                  NavigationDestination(icon: Icon(tab.icon), label: tab.label),
             )
             .toList(),
       ),

@@ -11,9 +11,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// 27-11-2026 the fifth is Support rather than Profile; Profile is still a
 /// destination of the shell, reached from the app bar and the sidebar, so it
 /// stays in this enum and [inBottomNav] is what decides who draws it.
+///
+/// **Explore is first and is the tab the shell opens on** (client,
+/// 10-12-2026): it leads with the service cards, so booking starts there.
 enum CustomerTab {
+  explore('Explore', Icons.search, 'Explore Services'),
   home('Home', Icons.home_outlined, 'HelloFit'),
-  explore('Explore', Icons.search, 'Search Trainers'),
   bookings('Bookings', Icons.calendar_today_outlined, 'My Bookings'),
   saved('Saved', Icons.favorite_border, 'Saved Trainers'),
 
@@ -55,12 +58,12 @@ enum CustomerTab {
 /// hero button, both "View all" links and the header's profile button.
 class CustomerTabController extends Notifier<CustomerTab> {
   @override
-  CustomerTab build() => CustomerTab.home;
+  CustomerTab build() => CustomerTab.explore;
 
   void select(CustomerTab tab) => state = tab;
 }
 
 final customerTabProvider =
     NotifierProvider<CustomerTabController, CustomerTab>(
-  CustomerTabController.new,
-);
+      CustomerTabController.new,
+    );

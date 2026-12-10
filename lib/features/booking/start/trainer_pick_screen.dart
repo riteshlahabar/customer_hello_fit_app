@@ -37,52 +37,62 @@ class TrainerPickScreen extends ConsumerWidget {
     super.key,
     required this.service,
     required this.pack,
+    this.restricted = false,
   });
 
   final ServiceSummary service;
   final ServicePackage pack;
 
+  /// A "Yes" to a restricting health question: only Tier 3/4 trainers.
+  final bool restricted;
+
   static Future<void> push(
     BuildContext context, {
     required ServiceSummary service,
     required ServicePackage pack,
+    bool restricted = false,
   }) => Navigator.of(context).push(
     MaterialPageRoute<void>(
-      builder: (_) => TrainerPickScreen(service: service, pack: pack),
+      builder: (_) => TrainerPickScreen(
+        service: service,
+        pack: pack,
+        restricted: restricted,
+      ),
     ),
   );
 
   void _select(BuildContext context, WidgetRef ref, ProviderSummary trainer) {
-    ref.read(bookingDraftProvider.notifier).start(
-      BookingDraft(
-        serviceId: service.id,
-        serviceName: service.name,
-        durationMin: service.durationMin,
-        unitPrice: service.basePrice,
-        categoryName: service.categoryName,
-        packageId: pack.id,
-        packageName: pack.name,
-        sessionCount: pack.sessionCount,
-        persons: pack.persons,
-        freeSessionCount: pack.freeSessionCount,
-        validityDays: pack.validityDays,
-        percentAdjust: pack.percentAdjust,
-        packagePrice: pack.price,
-        perSessionPrice: pack.perSessionPrice,
-        instructorId: trainer.id,
-        instructorName: trainer.name,
-        instructorPhotoUrl: trainer.photoUrl,
-      ),
-    );
+    ref
+        .read(bookingDraftProvider.notifier)
+        .start(
+          BookingDraft(
+            serviceId: service.id,
+            serviceName: service.name,
+            durationMin: service.durationMin,
+            unitPrice: service.basePrice,
+            categoryName: service.categoryName,
+            packageId: pack.id,
+            packageName: pack.name,
+            sessionCount: pack.sessionCount,
+            persons: pack.persons,
+            freeSessionCount: pack.freeSessionCount,
+            validityDays: pack.validityDays,
+            percentAdjust: pack.percentAdjust,
+            packagePrice: pack.price,
+            perSessionPrice: pack.perSessionPrice,
+            instructorId: trainer.id,
+            instructorName: trainer.name,
+            instructorPhotoUrl: trainer.photoUrl,
+          ),
+        );
 
     BookingLocationScreen.push(context);
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final trainers = ref.watch(
-      serviceTrainersProvider((serviceId: service.id)),
-    );
+    final key = (serviceId: service.id, restricted: restricted);
+    final trainers = ref.watch(serviceTrainersProvider(key));
 
     return Scaffold(
       backgroundColor: HFColors.ivory,
@@ -97,12 +107,19 @@ class TrainerPickScreen extends ConsumerWidget {
                 'request goes to the one you pick, and they accept or decline.',
           ),
           BookingContextStrip(service: service, pack: pack),
+          if (restricted)
+            const FlowNote(
+              icon: Icons.health_and_safety_outlined,
+              text: 'Showing trainers qualified for special care',
+            ),
           switch (trainers) {
             AsyncData(:final value) when value.isEmpty => FlowNote(
               icon: Icons.info_outline,
-              text:
-                  'No trainer is approved for ${service.name} yet. Go back '
-                  'and pick another service.',
+              text: restricted
+                  ? 'No trainer qualified for special care teaches '
+                        '${service.name} yet.'
+                  : 'No trainer is approved for ${service.name} yet. Go back '
+                        'and pick another service.',
             ),
             AsyncData(:final value) => Column(
               children: [
@@ -115,9 +132,7 @@ class TrainerPickScreen extends ConsumerWidget {
             ),
             AsyncError(:final error) => FlowFailed(
               message: error.toString().replaceFirst('Exception: ', ''),
-              onRetry: () => ref.invalidate(
-                serviceTrainersProvider((serviceId: service.id)),
-              ),
+              onRetry: () => ref.invalidate(serviceTrainersProvider(key)),
             ),
             _ => const Padding(
               padding: EdgeInsets.only(top: 40),
@@ -137,13 +152,13 @@ class TrainerPickScreen extends ConsumerWidget {
 /// A record family, not a bare string, so a later filter (city, rating) can
 /// join the key without changing every call site.
 final serviceTrainersProvider =
-    FutureProvider.family<List<ProviderSummary>, ({String serviceId})>((
-      ref,
-      key,
-    ) async {
+    FutureProvider.family<
+      List<ProviderSummary>,
+      ({String serviceId, bool restricted})
+    >((ref, key) async {
       final result = await ref
           .watch(providerRepositoryProvider)
-          .search(serviceId: key.serviceId);
+          .search(serviceId: key.serviceId, restricted: key.restricted);
 
       return switch (result) {
         ApiSuccess(:final data) => data,

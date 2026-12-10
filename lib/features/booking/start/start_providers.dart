@@ -32,6 +32,10 @@ final bookableServicesProvider = FutureProvider<List<ServiceSummary>>((
 /// A failure throws here rather than failing soft: a package is required, so
 /// an empty-looking list would read as "this service cannot be booked" when
 /// the truth is the request did not land.
+///
+/// **Page 15 reads it too** (04-12-2026) — `TrainerServicePackages` opens the
+/// packages under a trainer's service through this same family, so the two
+/// entry points share one cache and one definition of a priced package.
 final servicePackagesProvider =
     FutureProvider.family<List<ServicePackage>, String>((ref, serviceId) async {
       final result = await ref

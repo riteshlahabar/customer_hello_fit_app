@@ -12,7 +12,11 @@ import '../../core/theme/tokens.dart';
 ///
 /// Delete each call site as its real screen lands.
 class PendingScreen extends StatelessWidget {
-  const PendingScreen({super.key, required this.title, required this.designPage});
+  const PendingScreen({
+    super.key,
+    required this.title,
+    required this.designPage,
+  });
 
   /// What the action was called, so the customer sees the word they tapped.
   final String title;

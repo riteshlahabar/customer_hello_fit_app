@@ -83,20 +83,20 @@ class ProviderDetail {
   });
 
   factory ProviderDetail.fromJson(Map<String, dynamic> json) => ProviderDetail(
-        id: asString(json['id']),
-        name: asString(json['name']),
-        experienceYears: asInt(json['experienceYears']),
-        languages: asStringList(json['languages']),
-        specialisations: asStringList(json['specialisations']),
-        rating: asDouble(json['rating']),
-        ratingCount: asInt(json['ratingCount']),
-        services: asMapList(json['services'])
-            .map(ProviderService.fromJson)
-            .toList(),
-        areas: asMapList(json['areas']).map(ProviderArea.fromJson).toList(),
-        photoUrl: json['photoUrl'] as String?,
-        bio: json['bio'] as String?,
-      );
+    id: asString(json['id']),
+    name: asString(json['name']),
+    experienceYears: asInt(json['experienceYears']),
+    languages: asStringList(json['languages']),
+    specialisations: asStringList(json['specialisations']),
+    rating: asDouble(json['rating']),
+    ratingCount: asInt(json['ratingCount']),
+    services: asMapList(
+      json['services'],
+    ).map(ProviderService.fromJson).toList(),
+    areas: asMapList(json['areas']).map(ProviderArea.fromJson).toList(),
+    photoUrl: json['photoUrl'] as String?,
+    bio: json['bio'] as String?,
+  );
 
   final String id;
   final String name;
@@ -158,10 +158,10 @@ class ProviderArea {
   const ProviderArea({required this.id, required this.name, this.cityName});
 
   factory ProviderArea.fromJson(Map<String, dynamic> json) => ProviderArea(
-        id: asString(json['id']),
-        name: asString(json['name']),
-        cityName: asMap(json['city'])['name'] as String?,
-      );
+    id: asString(json['id']),
+    name: asString(json['name']),
+    cityName: asMap(json['city'])['name'] as String?,
+  );
 
   final String id;
   final String name;

@@ -134,7 +134,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
     });
 
     final result =
-        await ref.read(authControllerProvider.notifier).sendOtp(widget.mobile);
+        await ref.read(authControllerProvider.notifier).sendOtp(widget.mobile, resend: true);
 
     if (!mounted) return;
     setState(() => _busy = false);

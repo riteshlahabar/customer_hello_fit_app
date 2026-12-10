@@ -13,7 +13,10 @@ import '../features/providers/data/provider_repository.dart';
 import '../features/reviews/data/review_repository.dart';
 import '../features/serviceability/data/serviceability_repository.dart';
 import '../features/support/data/support_repository.dart';
+import 'auth/firebase_phone_auth.dart';
 import 'network/api_client.dart';
+import 'push/push_repository.dart';
+import 'push/push_service.dart';
 import 'storage/onboarding_store.dart';
 import 'storage/token_store.dart';
 
@@ -34,11 +37,31 @@ final apiClientProvider = Provider<ApiClient>((ref) {
   return ApiClient(tokenStore: ref.watch(tokenStoreProvider));
 });
 
+/// Holds the Firebase verificationId between page 05 and page 06, so it must
+/// outlive both screens.
+final firebasePhoneAuthProvider =
+    Provider<FirebasePhoneAuth>((ref) => FirebasePhoneAuth());
+
 final authRepositoryProvider = Provider<AuthRepository>((ref) {
   return AuthRepository(
     api: ref.watch(apiClientProvider),
     tokenStore: ref.watch(tokenStoreProvider),
+    phoneAuth: ref.watch(firebasePhoneAuthProvider),
   );
+});
+
+/// §3.9 push. Separate from the notification repository: that one reads the
+/// in-app bell, this one only hands FCM tokens to the backend.
+final pushRepositoryProvider = Provider<PushRepository>((ref) {
+  return PushRepository(api: ref.watch(apiClientProvider));
+});
+
+/// Lives for the life of the app — its listeners are the session's, and
+/// rebuilding it mid-session would deliver every message twice.
+final pushServiceProvider = Provider<PushService>((ref) {
+  final service = PushService(repository: ref.watch(pushRepositoryProvider));
+  ref.onDispose(service.dispose);
+  return service;
 });
 
 /// §3.2 profile, §3.3 addresses.

@@ -33,8 +33,11 @@ class CouponRow extends ConsumerWidget {
         ),
         child: Row(
           children: [
-            const Icon(Icons.local_offer_outlined,
-                size: 16, color: HFColors.primary),
+            const Icon(
+              Icons.local_offer_outlined,
+              size: 16,
+              color: HFColors.primary,
+            ),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
@@ -42,8 +45,9 @@ class CouponRow extends ConsumerWidget {
                 style: TextStyle(
                   fontFamily: HFFonts.body,
                   fontSize: 10,
-                  fontWeight:
-                      applied == null ? FontWeight.w400 : FontWeight.w700,
+                  fontWeight: applied == null
+                      ? FontWeight.w400
+                      : FontWeight.w700,
                   color: applied == null
                       ? HFColors.softMuted
                       : HFColors.bookingOkInk,
@@ -59,8 +63,11 @@ class CouponRow extends ConsumerWidget {
                 color: HFColors.primary,
               ),
             ),
-            const Icon(Icons.chevron_right_rounded,
-                size: 18, color: HFColors.primary),
+            const Icon(
+              Icons.chevron_right_rounded,
+              size: 18,
+              color: HFColors.primary,
+            ),
           ],
         ),
       ),

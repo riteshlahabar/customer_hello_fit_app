@@ -97,6 +97,7 @@ class BookingRepository {
     String? couponCode,
     double? walletApplied,
     Map<String, dynamic>? preferences,
+    List<Map<String, dynamic>> answers = const [],
   }) => _api.post(
     '/app/customer/bookings',
     body: {
@@ -117,6 +118,8 @@ class BookingRepository {
       'instructorId': ?instructorId,
       if (weekdays.isNotEmpty) 'weekdays': weekdays,
       'preferences': ?preferences,
+      // BEFORE_TRAINER answers (client, 10-12-2026), `[{questionId, answer, details?}]`.
+      if (answers.isNotEmpty) 'answers': answers,
       // This app is the customer app; `ADMIN` is refused by the DTO.
       'source': 'APP_CUSTOMER',
     },

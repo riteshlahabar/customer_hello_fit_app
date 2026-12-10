@@ -55,8 +55,10 @@ class AuthController extends Notifier<AuthState> {
     state = const AuthSignedOut();
   }
 
-  Future<ApiResult<OtpSendResult>> sendOtp(String mobile) {
-    return ref.read(authRepositoryProvider).sendOtp(mobile);
+  /// `resend` matters to Firebase: without the resend token it reuses the
+  /// in-flight verification instead of sending a second SMS.
+  Future<ApiResult<OtpSendResult>> sendOtp(String mobile, {bool resend = false}) {
+    return ref.read(authRepositoryProvider).sendOtp(mobile, resend: resend);
   }
 
   /// Verifies the code and routes onward, honouring a previously remembered
@@ -70,7 +72,7 @@ class AuthController extends Notifier<AuthState> {
     final result = await ref.read(authRepositoryProvider).verifyOtp(
           mobile: mobile,
           code: code,
-          device: device,
+          device: device ?? await _currentDevice(),
         );
 
     if (result case ApiSuccess<AuthSession>(:final data)) {
@@ -135,6 +137,23 @@ class AuthController extends Notifier<AuthState> {
 
     await ref.read(tokenStoreProvider).saveActiveMode(mode.name);
     state = AuthSignedIn(user: user, mode: mode);
+  }
+
+
+  /// The handset, for the login call. The backend copies `deviceId` into the
+  /// access token and `POST /auth/logout` revokes that row by it — so a login
+  /// that skips this is a sign-out that cannot stop push.
+  ///
+  /// Null on a handset where FCM is unavailable, which is the honest answer:
+  /// the device row would carry no token and buy nothing.
+  Future<DeviceInfo?> _currentDevice() async {
+    final snapshot = await ref.read(pushServiceProvider).deviceSnapshot();
+
+    return DeviceInfo(
+      platform: snapshot.platform,
+      deviceId: snapshot.deviceId,
+      fcmToken: snapshot.fcmToken,
+    );
   }
 
   Future<void> logout() async {

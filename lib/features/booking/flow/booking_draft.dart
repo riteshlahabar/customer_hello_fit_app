@@ -135,8 +135,11 @@ class BookingDraftNotifier extends Notifier<BookingDraft?> {
   @override
   BookingDraft? build() => null;
 
-  /// Begins a flow. Called by the service-and-package screen, the flow's only
-  /// entry point since 28-11-2026 — page 15's `BOOK` is gone.
+  /// Begins a flow. **Two callers, one draft** (client, 04-12-2026):
+  /// `TrainerPickScreen`, the last step of page 27's service → package →
+  /// trainer flow, and `startBookingFromTrainer`, page 15's packages opened
+  /// under a service. Both hand over a draft that already carries the
+  /// package and the trainer, so nothing downstream can tell them apart.
   void start(BookingDraft draft) => state = draft;
 
   /// The trainer step. Mandatory (client, 28-11-2026): the customer always

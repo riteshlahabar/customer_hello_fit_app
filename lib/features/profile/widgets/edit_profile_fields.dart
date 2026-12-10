@@ -148,7 +148,7 @@ class _Label extends StatelessWidget {
   }
 }
 
-/// The design's three gender pills.
+/// Gender pills: Male and Female only (client, 10-12-2026).
 class _Genders extends StatelessWidget {
   const _Genders({required this.gender, required this.onPick});
 
@@ -156,9 +156,8 @@ class _Genders extends StatelessWidget {
   final ValueChanged<String> onPick;
 
   static const _options = {
-    'FEMALE': 'Female',
     'MALE': 'Male',
-    'UNDISCLOSED': 'Prefer not to say',
+    'FEMALE': 'Female',
   };
 
   @override

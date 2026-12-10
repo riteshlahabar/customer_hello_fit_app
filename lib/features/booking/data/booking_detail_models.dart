@@ -87,6 +87,7 @@ class BookingDetail {
     this.holdExpiresAt,
     this.createdAt,
     this.preferences = const {},
+    this.afterBookingAnswered,
   });
 
   factory BookingDetail.fromJson(Map<String, dynamic> json) {
@@ -129,6 +130,7 @@ class BookingDetail {
       holdExpiresAt: HfDate.parse(json['holdExpiresAt']),
       createdAt: HfDate.parse(json['createdAt']),
       preferences: asMap(json['preferences']),
+      afterBookingAnswered: json['afterBookingAnswered'] as bool?,
     );
   }
 
@@ -159,4 +161,8 @@ class BookingDetail {
   /// Gender, language, "same teacher for all sessions" — free-form JSON the
   /// booking wizard wrote, so it is passed through rather than typed.
   final Map<String, dynamic> preferences;
+
+  /// Whether the AFTER_BOOKING questionnaire is in. Null until `BE` sends the
+  /// flag — the name is the app's proposal, not yet on the contract.
+  final bool? afterBookingAnswered;
 }

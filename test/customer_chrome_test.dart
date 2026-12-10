@@ -77,13 +77,14 @@ void main() {
       expect(find.text('Help & Support'), findsOneWidget);
     });
 
-    testWidgets('a pushed screen shows a back arrow instead of the menu', (
+    testWidgets('a pushed screen adds a back arrow; the menu stays right', (
       tester,
     ) async {
       var popped = 0;
       await pumpBar(tester, onBack: () => popped++);
 
-      expect(find.byIcon(Icons.menu), findsNothing);
+      // Client, 10-12-2026: the menu sits beside the bell on every bar.
+      expect(find.byIcon(Icons.menu), findsOneWidget);
       await tester.tap(find.byIcon(Icons.arrow_back));
       await tester.pump();
 
@@ -103,7 +104,7 @@ void main() {
   });
 
   group('the sidebar', () {
-    testWidgets('names who is signed in, and keeps Log Out off itself', (
+    testWidgets('names who is signed in, and carries Log Out', (
       tester,
     ) async {
       await tester.pumpWidget(
@@ -119,10 +120,10 @@ void main() {
 
       expect(find.text('Aditi Kulkarni'), findsOneWidget);
       expect(find.text('9000000001'), findsOneWidget);
-      // Client, 27-11-2026: the way out is on the profile screen, and once is
-      // enough.
-      expect(find.text('LOG OUT'), findsNothing);
-      expect(find.text('Log Out'), findsNothing);
+      // Client, 10-12-2026: the Profile screen's menu, Log Out included,
+      // moved into the drawer.
+      expect(find.text('Edit Profile'), findsOneWidget);
+      expect(find.text('LOG OUT'), findsOneWidget);
     });
   });
 }

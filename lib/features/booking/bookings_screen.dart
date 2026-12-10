@@ -50,11 +50,7 @@ class BookingsScreen extends ConsumerWidget {
             ],
           ),
         ),
-        const Positioned(
-          right: 20,
-          bottom: 16,
-          child: BookSessionButton(),
-        ),
+        const Positioned(right: 20, bottom: 16, child: BookSessionButton()),
       ],
     );
   }

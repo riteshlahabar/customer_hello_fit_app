@@ -4,6 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/network/api_result.dart';
 import '../../../core/providers.dart';
 import '../../payment/checkout_screen.dart';
+import '../../questionnaire/data/question_models.dart';
+import '../../questionnaire/presentation/after_booking_screen.dart';
+import '../../questionnaire/presentation/questionnaire_providers.dart';
 import '../bookings_controller.dart';
 import '../data/booking_repository.dart';
 import 'booking_draft.dart';
@@ -32,6 +35,11 @@ Future<void> submitBooking(BuildContext context, WidgetRef ref) async {
 
   if (draft == null || address == null || date == null || slot == null) return;
 
+  // The BEFORE_TRAINER answers given for this service, if any.
+  final before = ref
+      .read(beforeTrainerAnswersProvider.notifier)
+      .forService(draft.serviceId);
+
   final result = await ref
       .read(bookingRepositoryProvider)
       .create(
@@ -47,6 +55,7 @@ Future<void> submitBooking(BuildContext context, WidgetRef ref) async {
         sessionCount: draft.sessionCount,
         participantCount: draft.persons,
         couponCode: draft.couponCode,
+        answers: [...?before?.answers.map((a) => a.toJson())],
       );
 
   if (!context.mounted) return;
@@ -54,15 +63,21 @@ Future<void> submitBooking(BuildContext context, WidgetRef ref) async {
   switch (result) {
     case ApiSuccess(:final data):
       ref.read(bookingDraftProvider.notifier).clear();
+      ref.read(beforeTrainerAnswersProvider.notifier).clear();
       for (final filter in BookingFilter.values) {
         ref.invalidate(bookingsProvider(filter));
       }
       ref.invalidate(bookingsProvider(null));
 
+      // Read before the pop: this screen's `ref` goes with it.
+      final askAfter = await _hasAfterBookingQuestions(ref);
+      if (!context.mounted) return;
+      final nav = Navigator.of(context);
+
       // The flow's three screens come off the stack: the booking exists now,
       // and going "back" into a picker for it would offer an edit no route
       // supports.
-      Navigator.of(context).popUntil((route) => route.isFirst);
+      nav.popUntil((route) => route.isFirst);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Booking ${data.code} created. Payment next.'),
@@ -76,11 +91,34 @@ Future<void> submitBooking(BuildContext context, WidgetRef ref) async {
       // left a request nobody was ever offered. Page 22 is the next step; the
       // booking is still in My Bookings with its own Pay Now if the customer
       // backs out here.
-      await CheckoutScreen.push(context, data.id);
+      //
+      // **AFTER_BOOKING questions first** (client, 10-12-2026), skippable
+      // (`q?`), and they hand on to Checkout either way.
+      Widget checkout() => CheckoutScreen(bookingId: data.id);
+      await nav.push(
+        MaterialPageRoute<void>(
+          builder: (_) => askAfter
+              ? AfterBookingScreen(bookingId: data.id, next: checkout)
+              : checkout(),
+        ),
+      );
 
     case ApiFailure(:final message):
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(message), duration: const Duration(seconds: 4)),
       );
+  }
+}
+
+/// Whether there is an AFTER_BOOKING set to ask. A failed read still shows
+/// the screen, which offers its own retry and a skip.
+Future<bool> _hasAfterBookingQuestions(WidgetRef ref) async {
+  try {
+    final questions = await ref.read(
+      questionsProvider(QuestionStage.afterBooking).future,
+    );
+    return questions.isNotEmpty;
+  } catch (_) {
+    return true;
   }
 }

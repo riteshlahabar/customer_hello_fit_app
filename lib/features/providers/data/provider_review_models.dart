@@ -11,8 +11,9 @@ class ProviderReviews {
   factory ProviderReviews.fromJson(Map<String, dynamic> json) =>
       ProviderReviews(
         aggregate: ReviewAggregate.fromJson(asMap(json['aggregate'])),
-        reviews:
-            asMapList(json['reviews']).map(PublishedReview.fromJson).toList(),
+        reviews: asMapList(
+          json['reviews'],
+        ).map(PublishedReview.fromJson).toList(),
       );
 
   /// Always present: the backend substitutes a zeroed aggregate for a provider
@@ -33,10 +34,12 @@ class ReviewAggregate {
       ReviewAggregate(
         ratingAvg: asDouble(json['ratingAvg']),
         ratingCount: asInt(json['ratingCount']),
-        criteriaAverages: asMap(json['criteriaAverages'])
-            .map((key, value) => MapEntry(key, asDouble(value))),
-        distribution: asMap(json['distribution'])
-            .map((key, value) => MapEntry(asInt(key), asInt(value))),
+        criteriaAverages: asMap(
+          json['criteriaAverages'],
+        ).map((key, value) => MapEntry(key, asDouble(value))),
+        distribution: asMap(
+          json['distribution'],
+        ).map((key, value) => MapEntry(asInt(key), asInt(value))),
       );
 
   final double ratingAvg;

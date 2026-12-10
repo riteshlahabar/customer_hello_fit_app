@@ -12,30 +12,34 @@ import 'widgets/trainer_reviews_block.dart';
 import 'widgets/trainer_services_block.dart';
 
 /// `GET /providers/:id`. Public, so it answers before sign-in.
-final trainerProfileProvider =
-    FutureProvider.family<ProviderDetail, String>((ref, id) async {
-      final result = await ref.watch(providerRepositoryProvider).provider(id);
+final trainerProfileProvider = FutureProvider.family<ProviderDetail, String>((
+  ref,
+  id,
+) async {
+  final result = await ref.watch(providerRepositoryProvider).provider(id);
 
-      return switch (result) {
-        ApiSuccess(:final data) => data,
-        ApiFailure(:final message) => throw Exception(message),
-      };
-    });
+  return switch (result) {
+    ApiSuccess(:final data) => data,
+    ApiFailure(:final message) => throw Exception(message),
+  };
+});
 
 /// `GET /instructors/:id/reviews` — page 16, drawn inside page 15.
 ///
 /// Separate from the profile so a dead review feed cannot take the profile
 /// down with it: the reviews block shows nothing, and the booking information
 /// above it still stands.
-final trainerReviewsProvider =
-    FutureProvider.family<ProviderReviews, String>((ref, id) async {
-      final result = await ref.watch(providerRepositoryProvider).reviews(id);
+final trainerReviewsProvider = FutureProvider.family<ProviderReviews, String>((
+  ref,
+  id,
+) async {
+  final result = await ref.watch(providerRepositoryProvider).reviews(id);
 
-      return switch (result) {
-        ApiSuccess(:final data) => data,
-        ApiFailure(:final message) => throw Exception(message),
-      };
-    });
+  return switch (result) {
+    ApiSuccess(:final data) => data,
+    ApiFailure(:final message) => throw Exception(message),
+  };
+});
 
 /// Page 15, Trainer Profile — **the destination every trainer card in the app
 /// was missing** (client, 27-11-2026: *"can saved trainers link to real time,
@@ -50,9 +54,12 @@ final trainerReviewsProvider =
 /// /instructors/:id/reviews` is one call. A separate screen would be a second
 /// copy of the same block.
 ///
-/// There is **no Book button**. Pages 17-26 are the booking flow and none of
-/// them is built, so a button here would open nothing. The heart is live,
-/// which is what the client asked for.
+/// **The services block books** (client, 04-12-2026). Tapping a service opens
+/// the packages it is sold on, and `Book Session` there starts the flow on
+/// this trainer, this service and that package — page 17 onwards, with the
+/// trainer step skipped because the trainer is already known. Page 27's pill
+/// still runs the service-first flow unchanged. →
+/// `widgets/trainer_services_block.dart`, `trainer_booking_start.dart`
 class TrainerProfileScreen extends ConsumerWidget {
   const TrainerProfileScreen({super.key, required this.providerId});
 
@@ -101,9 +108,8 @@ class TrainerProfileScreen extends ConsumerWidget {
               TrainerProfileHead(
                 trainer: value,
                 saved: saved.contains(value.id),
-                onToggleSaved: () => ref
-                    .read(savedTrainerIdsProvider.notifier)
-                    .toggle(value.id),
+                onToggleSaved: () =>
+                    ref.read(savedTrainerIdsProvider.notifier).toggle(value.id),
               ),
               TrainerServicesBlock(trainer: value),
               TrainerReviewsBlock(providerId: providerId),

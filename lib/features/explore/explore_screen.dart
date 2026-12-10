@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/tokens.dart';
+import '../booking/start/start_providers.dart';
 import '../catalog/catalog_providers.dart';
 import '../favourites/saved_trainers_controller.dart';
 import 'explore_controller.dart';
@@ -10,6 +11,7 @@ import 'widgets/explore_header.dart';
 import 'widgets/explore_location_row.dart';
 import 'widgets/explore_results.dart';
 import 'widgets/explore_search_field.dart';
+import 'widgets/explore_services.dart';
 import 'widgets/explore_sort_row.dart';
 
 /// Page 10, Search Trainers — the Explore tab.
@@ -36,6 +38,7 @@ class ExploreScreen extends ConsumerWidget {
       color: HFColors.primary,
       onRefresh: () async {
         ref.invalidate(serviceCategoriesProvider);
+        ref.invalidate(bookableServicesProvider);
         ref.invalidate(savedTrainerIdsProvider);
         ref.invalidate(exploreResultsProvider);
         await ref.read(exploreResultsProvider.future);
@@ -43,6 +46,8 @@ class ExploreScreen extends ConsumerWidget {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(18, 0, 18, HFSpacing.lg),
         children: const [
+          // Services first (client, 10-12-2026); the trainer search below.
+          ExploreServices(),
           ExploreHeader(),
           ExploreSearchField(),
           ExploreLocationRow(),

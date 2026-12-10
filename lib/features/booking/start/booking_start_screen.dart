@@ -6,6 +6,8 @@ import '../../../core/widgets/hf_page_title.dart';
 import '../../../core/widgets/hf_primary_button.dart';
 import '../../catalog/data/catalog_models.dart';
 import '../../catalog/data/package_models.dart';
+import '../../questionnaire/presentation/before_trainer_gate.dart';
+import '../../questionnaire/presentation/questionnaire_providers.dart';
 import '../flow/widgets/flow_failed.dart';
 import '../flow/widgets/flow_parts.dart';
 import 'start_providers.dart';
@@ -21,16 +23,28 @@ import 'widgets/service_dropdown.dart';
 /// `PackageCards`, and the CTA carries both choices on to the trainer list,
 /// exactly as `PackageCards` pushes `/find-a-trainer?service=&package=`.
 ///
-/// **This is now the only way into a booking.** Page 15's per-service `BOOK`
-/// was deleted the same day: it started a flow with no package, so it priced
-/// every booking at one session, one person, full rate — cheaper deals the
-/// website sells were unreachable, and the two surfaces disagreed on what the
-/// same session costs.
+/// **This flow is unchanged** (client, 04-12-2026) — it is the way in for a
+/// customer with no trainer in mind, and page 15 gained a second one beside
+/// it: a service there opens its packages and books on that trainer. What is
+/// still true is why page 15's old per-service `BOOK` went on 28-11-2026 — it
+/// started a flow with no package, so it priced every booking at one session,
+/// one person, full rate, cheaper deals the website sells were unreachable,
+/// and the two surfaces disagreed on what the same session costs. Page 15
+/// books through a package now. → `providers/trainer_booking_start.dart`
 class BookingStartScreen extends ConsumerStatefulWidget {
-  const BookingStartScreen({super.key});
+  const BookingStartScreen({super.key, this.initialService});
 
-  static Future<void> push(BuildContext context) => Navigator.of(context).push(
-    MaterialPageRoute<void>(builder: (_) => const BookingStartScreen()),
+  /// Set from an Explore service card, whose health questions were already
+  /// answered on the way here.
+  final ServiceSummary? initialService;
+
+  static Future<void> push(
+    BuildContext context, {
+    ServiceSummary? initialService,
+  }) => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => BookingStartScreen(initialService: initialService),
+    ),
   );
 
   @override
@@ -38,8 +52,20 @@ class BookingStartScreen extends ConsumerStatefulWidget {
 }
 
 class _State extends ConsumerState<BookingStartScreen> {
-  ServiceSummary? _service;
+  late ServiceSummary? _service = widget.initialService;
   ServicePackage? _pack;
+
+  @override
+  void initState() {
+    super.initState();
+    // A fresh flow with no service picked yet: answers are per booking, so
+    // nothing left over from an abandoned flow may ride on this one.
+    if (widget.initialService == null) {
+      Future.microtask(
+        () => ref.read(beforeTrainerAnswersProvider.notifier).clear(),
+      );
+    }
+  }
 
   /// Changing the service drops the package: its price was worked against the
   /// old rate, and it may not even be sold on the new service.
@@ -48,12 +74,28 @@ class _State extends ConsumerState<BookingStartScreen> {
     _pack = null;
   });
 
-  void _continue() {
+  /// The BEFORE_TRAINER questions sit here, before any trainer is listed
+  /// (client, 10-12-2026) — unless already answered for this service.
+  Future<void> _continue() async {
     final service = _service;
     final pack = _pack;
     if (service == null || pack == null) return;
 
-    TrainerPickScreen.push(context, service: service, pack: pack);
+    final answers = await askBeforeTrainer(
+      context,
+      ref,
+      serviceId: service.id,
+      serviceName: service.name,
+      reuse: true,
+    );
+    if (answers == null || !mounted) return;
+
+    TrainerPickScreen.push(
+      context,
+      service: service,
+      pack: pack,
+      restricted: answers.restricted,
+    );
   }
 
   @override
