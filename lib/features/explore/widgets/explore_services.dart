@@ -3,38 +3,42 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/tokens.dart';
 import '../../booking/start/booking_start_screen.dart';
-import '../../booking/start/start_providers.dart';
+import '../../catalog/catalog_providers.dart';
 import '../../catalog/data/catalog_models.dart';
 import '../../questionnaire/presentation/before_trainer_gate.dart';
 
-/// The services, as tappable cards, at the head of the Explore tab (client,
-/// 10-12-2026). Admin-managed — whatever `GET /services` returns, nothing
-/// hard-coded.
+/// The categories, as tappable cards, at the head of the Explore tab (client,
+/// 11-12-2026: categories here, not services). Admin-managed — whatever
+/// `GET /categories` returns, nothing hard-coded.
 ///
 /// A tap asks the BEFORE_TRAINER questions, then opens "Book a session" with
-/// the service already picked: package next, trainer after.
+/// only that category's services: service next, then package, then trainer.
 class ExploreServices extends ConsumerWidget {
   const ExploreServices({super.key});
 
   Future<void> _open(
     BuildContext context,
     WidgetRef ref,
-    ServiceSummary service,
+    ServiceCategory category,
   ) async {
     final answers = await askBeforeTrainer(
       context,
       ref,
-      serviceId: service.id,
-      serviceName: service.name,
+      serviceId: category.id,
+      serviceName: category.name,
     );
     if (answers == null || !context.mounted) return;
-    await BookingStartScreen.push(context, initialService: service);
+    await BookingStartScreen.push(
+      context,
+      category: category,
+      categoryAnswers: answers,
+    );
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final services = ref.watch(bookableServicesProvider).value ?? const [];
-    if (services.isEmpty) return const SizedBox.shrink();
+    final categories = ref.watch(serviceCategoriesProvider).value ?? const [];
+    if (categories.isEmpty) return const SizedBox.shrink();
 
     return Padding(
       padding: const EdgeInsets.only(top: 14, bottom: 6),
@@ -60,8 +64,8 @@ class ExploreServices extends ConsumerWidget {
             crossAxisSpacing: 10,
             childAspectRatio: 1.7,
             children: [
-              for (final s in services)
-                _ServiceCard(service: s, onTap: () => _open(context, ref, s)),
+              for (final c in categories)
+                _CategoryCard(category: c, onTap: () => _open(context, ref, c)),
             ],
           ),
         ],
@@ -70,10 +74,10 @@ class ExploreServices extends ConsumerWidget {
   }
 }
 
-class _ServiceCard extends StatelessWidget {
-  const _ServiceCard({required this.service, required this.onTap});
+class _CategoryCard extends StatelessWidget {
+  const _CategoryCard({required this.category, required this.onTap});
 
-  final ServiceSummary service;
+  final ServiceCategory category;
   final VoidCallback onTap;
 
   @override
@@ -94,7 +98,7 @@ class _ServiceCard extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(
-              service.name,
+              category.name,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
@@ -106,7 +110,9 @@ class _ServiceCard extends StatelessWidget {
               ),
             ),
             Text(
-              '${service.categoryName} · ${service.durationMin} min',
+              category.serviceCount == 1
+                  ? '1 service'
+                  : '${category.serviceCount} services',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
