@@ -42,7 +42,7 @@ class ProviderRepository {
     ProviderSort? sort,
     int? page,
     int? limit,
-    bool restricted = false,
+    String questionIds = '',
   }) => _api.get(
     '/providers',
     skipAuth: true,
@@ -58,8 +58,9 @@ class ProviderRepository {
       'sort': ?sort?.wire,
       'page': ?page,
       'limit': ?limit,
-      // Tier 3/4 only — a "Yes" to a restricting health question.
-      if (restricted) 'restricted': true,
+      // Comma-joined ids of restricting health questions answered "Yes";
+      // the server works out which trainers qualify. Omitted when empty.
+      if (questionIds.isNotEmpty) 'questionIds': questionIds,
     },
     parse: (data) => asMapList(data).map(ProviderSummary.fromJson).toList(),
   );

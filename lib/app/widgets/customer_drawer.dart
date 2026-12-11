@@ -18,7 +18,11 @@ import 'pending_screen.dart';
 /// bottom bar for good. Every destination is a screen that already existed —
 /// only the way in moved. Notifications still names its unbuilt design.
 class CustomerDrawer extends ConsumerWidget {
-  const CustomerDrawer({super.key});
+  const CustomerDrawer({super.key, this.shellNav});
+
+  /// The shell's nested navigator, so a screen opened from here keeps the
+  /// bottom bar (client, 11-12-2026). The drawer itself sits on the root one.
+  final GlobalKey<NavigatorState>? shellNav;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -26,13 +30,14 @@ class CustomerDrawer extends ConsumerWidget {
 
     void goTo(CustomerTab tab) {
       Navigator.of(context).pop();
+      shellNav?.currentState?.popUntil((route) => route.isFirst);
       ref.read(customerTabProvider.notifier).select(tab);
     }
 
     void push(void Function(BuildContext) open) {
       // The drawer's context dies with the pop; the navigator does not.
       final nav = Navigator.of(context)..pop();
-      open(nav.context);
+      open((shellNav?.currentState ?? nav).context);
     }
 
     return Drawer(

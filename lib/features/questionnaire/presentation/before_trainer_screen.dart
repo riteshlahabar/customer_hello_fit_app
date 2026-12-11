@@ -45,12 +45,12 @@ class BeforeTrainerScreen extends StatelessWidget {
           questions: questions,
           header: [HFPageTitle(eyebrow: serviceName.toUpperCase())],
           submitLabel: 'Continue',
-          onSubmit: (answers, restricted) async {
+          onSubmit: (answers, restrictQuestionIds) async {
             Navigator.of(context).pop(
               BeforeTrainerAnswers(
                 serviceId: serviceId,
                 answers: answers,
-                restricted: restricted,
+                restrictQuestionIds: restrictQuestionIds,
               ),
             );
             return const {};

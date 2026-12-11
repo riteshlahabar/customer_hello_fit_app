@@ -92,12 +92,15 @@ List<QuestionAnswer> toAnswers(
       },
 ];
 
-/// True when any `restrictsTrainers` question was answered Yes — the same
-/// test the server runs, so `restricted=true` on the trainer search agrees
-/// with what the booking create will enforce.
-bool answersRestrictTrainers(
+/// Ids of the questions answered Yes whose `allowedExperienceOptions` is
+/// non-empty — sent as `questionIds` on the trainer search, so the server
+/// works out the same qualified trainers the booking create will enforce.
+List<String> restrictingQuestionIds(
   List<Question> questions,
   Map<String, AnswerValue> values,
-) => questions.any(
-  (q) => q.restrictsTrainers && values[q.id]?.choice == answerYes,
-);
+) => [
+  for (final q in questions)
+    if (q.allowedExperienceOptions.isNotEmpty &&
+        values[q.id]?.choice == answerYes)
+      q.id,
+];

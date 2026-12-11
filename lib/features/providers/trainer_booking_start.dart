@@ -51,6 +51,7 @@ Future<void> startBookingFromTrainer(
     final qualified = await trainerQualifiedForRestricted(
       ref,
       serviceId: service.id,
+      questionIds: answers.questionIdsKey,
       trainerId: trainer.id,
     );
     if (!context.mounted) return;

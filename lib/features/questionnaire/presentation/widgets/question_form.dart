@@ -11,7 +11,7 @@ import 'question_field.dart';
 typedef AnswersSubmit =
     Future<Map<String, String>> Function(
       List<QuestionAnswer> answers,
-      bool restricted,
+      List<String> restrictQuestionIds,
     );
 
 /// Every question of one stage, all mandatory. On submit it checks each one,
@@ -77,7 +77,7 @@ class _QuestionFormState extends State<QuestionForm> {
     setState(() => _busy = true);
     final refused = await widget.onSubmit(
       toAnswers(widget.questions, _values),
-      answersRestrictTrainers(widget.questions, _values),
+      restrictingQuestionIds(widget.questions, _values),
     );
     if (!mounted) return;
     setState(() {

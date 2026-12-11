@@ -35,7 +35,6 @@ Future<BeforeTrainerAnswers?> askBeforeTrainer(
       final none = BeforeTrainerAnswers(
         serviceId: serviceId,
         answers: const [],
-        restricted: false,
       );
       store.set(none);
       return none;
@@ -54,11 +53,12 @@ Future<BeforeTrainerAnswers?> askBeforeTrainer(
   return answers;
 }
 
-/// Whether [trainerId] is in the `restricted=true` list for [serviceId].
-/// Null when the search could not be made.
+/// Whether [trainerId] is in the list `GET /providers?questionIds=` returns
+/// for [serviceId]. Null when the search could not be made.
 Future<bool?> trainerQualifiedForRestricted(
   WidgetRef ref, {
   required String serviceId,
+  required String questionIds,
   required String trainerId,
 }) async {
   final repo = ref.read(providerRepositoryProvider);
@@ -66,7 +66,7 @@ Future<bool?> trainerQualifiedForRestricted(
   for (var page = 1; page <= 10; page++) {
     final result = await repo.search(
       serviceId: serviceId,
-      restricted: true,
+      questionIds: questionIds,
       page: page,
       limit: 48,
     );

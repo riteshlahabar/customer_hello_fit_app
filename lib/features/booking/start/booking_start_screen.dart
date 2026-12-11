@@ -94,7 +94,7 @@ class _State extends ConsumerState<BookingStartScreen> {
       context,
       service: service,
       pack: pack,
-      restricted: answers.restricted,
+      questionIds: answers.questionIdsKey,
     );
   }
 

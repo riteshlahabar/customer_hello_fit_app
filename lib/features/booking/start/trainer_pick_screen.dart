@@ -37,26 +37,29 @@ class TrainerPickScreen extends ConsumerWidget {
     super.key,
     required this.service,
     required this.pack,
-    this.restricted = false,
+    this.questionIds = '',
   });
 
   final ServiceSummary service;
   final ServicePackage pack;
 
-  /// A "Yes" to a restricting health question: only Tier 3/4 trainers.
-  final bool restricted;
+  /// Comma-joined ids of restricting health questions answered "Yes" (''
+  /// = no restriction); the server picks the qualified trainers.
+  final String questionIds;
+
+  bool get restricted => questionIds.isNotEmpty;
 
   static Future<void> push(
     BuildContext context, {
     required ServiceSummary service,
     required ServicePackage pack,
-    bool restricted = false,
+    String questionIds = '',
   }) => Navigator.of(context).push(
     MaterialPageRoute<void>(
       builder: (_) => TrainerPickScreen(
         service: service,
         pack: pack,
-        restricted: restricted,
+        questionIds: questionIds,
       ),
     ),
   );
@@ -91,7 +94,7 @@ class TrainerPickScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final key = (serviceId: service.id, restricted: restricted);
+    final key = (serviceId: service.id, questionIds: questionIds);
     final trainers = ref.watch(serviceTrainersProvider(key));
 
     return Scaffold(
@@ -154,11 +157,11 @@ class TrainerPickScreen extends ConsumerWidget {
 final serviceTrainersProvider =
     FutureProvider.family<
       List<ProviderSummary>,
-      ({String serviceId, bool restricted})
+      ({String serviceId, String questionIds})
     >((ref, key) async {
       final result = await ref
           .watch(providerRepositoryProvider)
-          .search(serviceId: key.serviceId, restricted: key.restricted);
+          .search(serviceId: key.serviceId, questionIds: key.questionIds);
 
       return switch (result) {
         ApiSuccess(:final data) => data,

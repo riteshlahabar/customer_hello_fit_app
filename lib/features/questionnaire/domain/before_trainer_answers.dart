@@ -7,13 +7,20 @@ class BeforeTrainerAnswers {
   const BeforeTrainerAnswers({
     required this.serviceId,
     required this.answers,
-    required this.restricted,
+    this.restrictQuestionIds = const [],
   });
 
   /// The service they were given for; a different service asks again.
   final String serviceId;
   final List<QuestionAnswer> answers;
 
-  /// Search trainers with `restricted=true` (Tier 3/4 only).
-  final bool restricted;
+  /// Questions answered Yes that restrict trainers — sent as `questionIds`
+  /// on the trainer search.
+  final List<String> restrictQuestionIds;
+
+  bool get restricted => restrictQuestionIds.isNotEmpty;
+
+  /// Comma-joined ids: the `questionIds` param, and a value-comparable
+  /// provider family key ('' = no restriction).
+  String get questionIdsKey => restrictQuestionIds.join(',');
 }

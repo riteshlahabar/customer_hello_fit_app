@@ -24,43 +24,74 @@ import 'widgets/hf_customer_header.dart';
 /// The bar is fixed rather than scrolled away with the content, which is what
 /// "common to all screens" means and what the designs' own scrolling headers
 /// could not do.
-class CustomerShell extends ConsumerWidget {
+class CustomerShell extends ConsumerStatefulWidget {
   const CustomerShell({super.key});
+
+  @override
+  ConsumerState<CustomerShell> createState() => _CustomerShellState();
+}
+
+/// The bottom bar stays on every screen after login (client, 11-12-2026).
+///
+/// The tabs are the first route of a navigator nested **inside** this
+/// Scaffold's body, so every `Navigator.of(context).push` from a tab
+/// (questions, package, trainer, checkout…) lands above the bar instead of
+/// covering it. A tab tap pops back to the tabs first; the system back
+/// button pops the nested navigator before it leaves the app.
+class _CustomerShellState extends ConsumerState<CustomerShell> {
+  final _nav = GlobalKey<NavigatorState>();
+
+  void _select(CustomerTab tab) {
+    _nav.currentState?.popUntil((route) => route.isFirst);
+    ref.read(customerTabProvider.notifier).select(tab);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final current = ref.watch(customerTabProvider);
+
+    return Scaffold(
+      backgroundColor: HFColors.ivory,
+      drawer: CustomerDrawer(shellNav: _nav),
+      body: NavigatorPopHandler(
+        onPopWithResult: (_) => _nav.currentState?.maybePop(),
+        child: Navigator(
+          key: _nav,
+          onGenerateRoute: (_) =>
+              MaterialPageRoute<void>(builder: (_) => const _TabsPage()),
+        ),
+      ),
+      bottomNavigationBar: HFBottomNav(current: current, onSelect: _select),
+    );
+  }
+}
+
+/// The header and the five tab bodies — the nested navigator's first route.
+class _TabsPage extends ConsumerWidget {
+  const _TabsPage();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final current = ref.watch(customerTabProvider);
 
-    return Scaffold(
-      backgroundColor: HFColors.ivory,
-      drawer: const CustomerDrawer(),
-      // One `SafeArea` for the whole shell, and it is why the five tab
-      // screens no longer carry one of their own: a `SafeArea` around the bar
-      // alone removes the status-bar inset for the bar's subtree only, so a
-      // sibling body would read the untouched MediaQuery and inset itself a
-      // second time — dropping every screen a status bar's height below the
-      // hairline.
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            // The bar is in the body rather than in `appBar:` so that
-            // `Scaffold.of(context)` in the menu button finds this Scaffold.
-            HFCustomerHeader(title: current.heading),
-            // IndexedStack so a tab keeps its scroll offset and in-flight
-            // loads across a switch — bookings and explore depend on it.
-            Expanded(
-              child: IndexedStack(
-                index: current.index,
-                children: [for (final tab in CustomerTab.values) _TabBody(tab)],
-              ),
+    // One `SafeArea` for the tabs: the five tab screens carry none of their
+    // own, so the status-bar inset is applied exactly once.
+    return SafeArea(
+      bottom: false,
+      child: Column(
+        children: [
+          // In the body rather than `appBar:` so `Scaffold.of(context)` in
+          // the menu button finds the shell's Scaffold (and its drawer).
+          HFCustomerHeader(title: current.heading),
+          // IndexedStack so a tab keeps its scroll offset and in-flight
+          // loads across a switch — bookings and explore depend on it.
+          Expanded(
+            child: IndexedStack(
+              index: current.index,
+              children: [for (final tab in CustomerTab.values) _TabBody(tab)],
             ),
-          ],
-        ),
-      ),
-      bottomNavigationBar: HFBottomNav(
-        current: current,
-        onSelect: ref.read(customerTabProvider.notifier).select,
+          ),
+        ],
       ),
     );
   }

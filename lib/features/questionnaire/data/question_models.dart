@@ -36,7 +36,7 @@ class Question {
     required this.question,
     required this.answerType,
     required this.options,
-    required this.restrictsTrainers,
+    this.allowedExperienceOptions = const [],
     required this.sortOrder,
   });
 
@@ -45,7 +45,7 @@ class Question {
     question: (json['question'] as String?) ?? '',
     answerType: AnswerType.fromWire(json['answerType']),
     options: asStringList(json['options']),
-    restrictsTrainers: asBool(json['restrictsTrainers']),
+    allowedExperienceOptions: asStringList(json['allowedExperienceOptions']),
     sortOrder: asInt(json['sortOrder']),
   );
 
@@ -53,7 +53,10 @@ class Question {
   final String question;
   final AnswerType answerType;
   final List<String> options;
-  final bool restrictsTrainers;
+
+  /// Experience options a trainer needs when this is answered Yes; empty =
+  /// the question does not restrict trainers.
+  final List<String> allowedExperienceOptions;
   final int sortOrder;
 }
 

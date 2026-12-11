@@ -4,17 +4,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/tokens.dart';
 import '../booking/start/start_providers.dart';
 import '../catalog/catalog_providers.dart';
-import '../favourites/saved_trainers_controller.dart';
-import 'explore_controller.dart';
-import 'widgets/explore_filter_chips.dart';
-import 'widgets/explore_header.dart';
-import 'widgets/explore_location_row.dart';
-import 'widgets/explore_results.dart';
-import 'widgets/explore_search_field.dart';
 import 'widgets/explore_services.dart';
-import 'widgets/explore_sort_row.dart';
 
-/// Page 10, Search Trainers — the Explore tab.
+/// The Explore tab — **services only** (client, 11-12-2026). Trainers are
+/// seen only after the service's questions are answered: service card ->
+/// BEFORE_TRAINER questions -> package -> trainer. The old page 10 trainer
+/// search (header, search, location, chips, sort, results) is off this tab.
+///
+/// Was: page 10, Search Trainers.
 ///
 /// The design's `.screen` scrolls its header away with the results, so there
 /// is no AppBar; `CustomerShell` supplies the bottom nav and the ivory
@@ -39,22 +36,11 @@ class ExploreScreen extends ConsumerWidget {
       onRefresh: () async {
         ref.invalidate(serviceCategoriesProvider);
         ref.invalidate(bookableServicesProvider);
-        ref.invalidate(savedTrainerIdsProvider);
-        ref.invalidate(exploreResultsProvider);
-        await ref.read(exploreResultsProvider.future);
+        await ref.read(bookableServicesProvider.future);
       },
       child: ListView(
         padding: const EdgeInsets.fromLTRB(18, 0, 18, HFSpacing.lg),
-        children: const [
-          // Services first (client, 10-12-2026); the trainer search below.
-          ExploreServices(),
-          ExploreHeader(),
-          ExploreSearchField(),
-          ExploreLocationRow(),
-          ExploreFilterChips(),
-          ExploreSortRow(),
-          ExploreResults(),
-        ],
+        children: const [ExploreServices()],
       ),
     );
   }
