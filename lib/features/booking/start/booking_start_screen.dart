@@ -6,10 +6,12 @@ import '../../../core/widgets/hf_page_title.dart';
 import '../../../core/widgets/hf_primary_button.dart';
 import '../../catalog/data/catalog_models.dart';
 import '../../catalog/data/package_models.dart';
+import '../../questionnaire/domain/before_trainer_answers.dart';
 import '../../questionnaire/presentation/before_trainer_gate.dart';
 import '../../questionnaire/presentation/questionnaire_providers.dart';
 import '../flow/widgets/flow_failed.dart';
 import '../flow/widgets/flow_parts.dart';
+import 'category_services_provider.dart';
 import 'start_providers.dart';
 import 'trainer_pick_screen.dart';
 import 'widgets/package_list.dart';
@@ -23,27 +25,28 @@ import 'widgets/service_dropdown.dart';
 /// `PackageCards`, and the CTA carries both choices on to the trainer list,
 /// exactly as `PackageCards` pushes `/find-a-trainer?service=&package=`.
 ///
-/// **This flow is unchanged** (client, 04-12-2026) — it is the way in for a
-/// customer with no trainer in mind, and page 15 gained a second one beside
-/// it: a service there opens its packages and books on that trainer. What is
-/// still true is why page 15's old per-service `BOOK` went on 28-11-2026 — it
-/// started a flow with no package, so it priced every booking at one session,
-/// one person, full rate, cheaper deals the website sells were unreachable,
-/// and the two surfaces disagreed on what the same session costs. Page 15
-/// books through a package now. → `providers/trainer_booking_start.dart`
+/// The way in for a customer with no trainer in mind (client, 04-12-2026);
+/// page 15 books a known trainer through a package instead — a booking with
+/// no package mispriced it. → `providers/trainer_booking_start.dart`
 class BookingStartScreen extends ConsumerStatefulWidget {
-  const BookingStartScreen({super.key, this.initialService});
+  const BookingStartScreen({super.key, this.category, this.categoryAnswers});
 
-  /// Set from an Explore service card, whose health questions were already
-  /// answered on the way here.
-  final ServiceSummary? initialService;
+  /// Set from an Explore category card (client, 11-12-2026): the dropdown
+  /// lists only this category's services that [categoryAnswers] — asked on
+  /// the card — allow, and the answers go with whichever one is picked.
+  final ServiceCategory? category;
+  final BeforeTrainerAnswers? categoryAnswers;
 
   static Future<void> push(
     BuildContext context, {
-    ServiceSummary? initialService,
+    ServiceCategory? category,
+    BeforeTrainerAnswers? categoryAnswers,
   }) => Navigator.of(context).push(
     MaterialPageRoute<void>(
-      builder: (_) => BookingStartScreen(initialService: initialService),
+      builder: (_) => BookingStartScreen(
+        category: category,
+        categoryAnswers: categoryAnswers,
+      ),
     ),
   );
 
@@ -52,7 +55,7 @@ class BookingStartScreen extends ConsumerStatefulWidget {
 }
 
 class _State extends ConsumerState<BookingStartScreen> {
-  late ServiceSummary? _service = widget.initialService;
+  ServiceSummary? _service;
   ServicePackage? _pack;
 
   @override
@@ -60,19 +63,32 @@ class _State extends ConsumerState<BookingStartScreen> {
     super.initState();
     // A fresh flow with no service picked yet: answers are per booking, so
     // nothing left over from an abandoned flow may ride on this one.
-    if (widget.initialService == null) {
+    if (widget.categoryAnswers == null) {
       Future.microtask(
         () => ref.read(beforeTrainerAnswersProvider.notifier).clear(),
       );
     }
   }
 
+  ({String categoryId, String questionIds}) _categoryKey(ServiceCategory c) => (
+    categoryId: c.id,
+    questionIds: widget.categoryAnswers?.questionIdsKey ?? '',
+  );
+
   /// Changing the service drops the package: its price was worked against the
   /// old rate, and it may not even be sold on the new service.
-  void _selectService(ServiceSummary service) => setState(() {
-    _service = service;
-    _pack = null;
-  });
+  void _selectService(ServiceSummary service) {
+    // Re-bound so "Choose Trainer" finds them and does not ask again.
+    if (widget.categoryAnswers case final held?) {
+      ref
+          .read(beforeTrainerAnswersProvider.notifier)
+          .set(held.forServiceId(service.id));
+    }
+    setState(() {
+      _service = service;
+      _pack = null;
+    });
+  }
 
   /// The BEFORE_TRAINER questions sit here, before any trainer is listed
   /// (client, 10-12-2026) — unless already answered for this service.
@@ -100,7 +116,10 @@ class _State extends ConsumerState<BookingStartScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final services = ref.watch(bookableServicesProvider);
+    final category = widget.category;
+    final services = category == null
+        ? ref.watch(bookableServicesProvider)
+        : ref.watch(categoryServicesProvider(_categoryKey(category)));
     final service = _service;
 
     return Scaffold(
@@ -116,9 +135,11 @@ class _State extends ConsumerState<BookingStartScreen> {
                 'session count and group size. The trainer comes next.',
           ),
           switch (services) {
-            AsyncData(:final value) when value.isEmpty => const FlowNote(
+            AsyncData(:final value) when value.isEmpty => FlowNote(
               icon: Icons.info_outline,
-              text: 'No service is published yet, so nothing can be booked.',
+              text: category == null
+                  ? 'No service is published yet, so nothing can be booked.'
+                  : 'No trainer in this category matches your answers yet.',
             ),
             AsyncData(:final value) => ServiceDropdown(
               services: value,
@@ -127,7 +148,11 @@ class _State extends ConsumerState<BookingStartScreen> {
             ),
             AsyncError(:final error) => FlowFailed(
               message: error.toString().replaceFirst('Exception: ', ''),
-              onRetry: () => ref.invalidate(bookableServicesProvider),
+              onRetry: () => category == null
+                  ? ref.invalidate(bookableServicesProvider)
+                  : ref.invalidate(
+                      categoryServicesProvider(_categoryKey(category)),
+                    ),
             ),
             _ => const _Loading(),
           },

@@ -20,6 +20,14 @@ class BeforeTrainerAnswers {
 
   bool get restricted => restrictQuestionIds.isNotEmpty;
 
+  /// The same answers, bound to [id] — an Explore category asks before any
+  /// service is picked, then hands them to the service chosen next.
+  BeforeTrainerAnswers forServiceId(String id) => BeforeTrainerAnswers(
+    serviceId: id,
+    answers: answers,
+    restrictQuestionIds: restrictQuestionIds,
+  );
+
   /// Comma-joined ids: the `questionIds` param, and a value-comparable
   /// provider family key ('' = no restriction).
   String get questionIdsKey => restrictQuestionIds.join(',');
