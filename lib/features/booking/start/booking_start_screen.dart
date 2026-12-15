@@ -15,7 +15,7 @@ import 'category_services_provider.dart';
 import 'start_providers.dart';
 import 'trainer_pick_screen.dart';
 import 'widgets/package_list.dart';
-import 'widgets/service_dropdown.dart';
+import 'widgets/service_radio_list.dart';
 
 /// The booking flow's first screen — service, then package (client,
 /// 28-11-2026: *"first show services dropdown then show packages and after
@@ -141,7 +141,7 @@ class _State extends ConsumerState<BookingStartScreen> {
                   ? 'No service is published yet, so nothing can be booked.'
                   : 'No trainer in this category matches your answers yet.',
             ),
-            AsyncData(:final value) => ServiceDropdown(
+            AsyncData(:final value) => ServiceRadioList(
               services: value,
               selected: service,
               onSelect: _selectService,

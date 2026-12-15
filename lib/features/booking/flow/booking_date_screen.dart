@@ -93,6 +93,7 @@ class _State extends ConsumerState<BookingDateScreen> {
           const SizedBox(height: 18),
           SlotCalendar(
             month: _month,
+            enabled: !(slots.value?.trainerUnpublished ?? false),
             selected: draft.date,
             onMonth: (delta) => setState(
               () => _month = DateTime(_month.year, _month.month + delta, 1),
@@ -105,9 +106,17 @@ class _State extends ConsumerState<BookingDateScreen> {
             trailing: draft.date == null ? null : HfDate.format(draft.date!),
           ),
           switch (slots) {
-            AsyncData(:final value) when value.isEmpty => const _NoSlots(),
+            AsyncData(:final value) when value.trainerUnpublished =>
+              const _NoSlots(
+                'This trainer hasn\'t opened any slots yet. Please pick '
+                'another trainer or check back soon.',
+              ),
+            AsyncData(:final value) when value.slots.isEmpty => const _NoSlots(
+              'No start time is free on this day for your address.\n'
+              'Try another day.',
+            ),
             AsyncData(:final value) => SlotGrid(
-              slots: value,
+              slots: value.slots,
               selected: draft.slot,
               showPool: draft.instructorId == null,
               onPick: (slot) =>
@@ -150,17 +159,18 @@ class _State extends ConsumerState<BookingDateScreen> {
 }
 
 class _NoSlots extends StatelessWidget {
-  const _NoSlots();
+  const _NoSlots(this.text);
+
+  final String text;
 
   @override
   Widget build(BuildContext context) {
-    return const Padding(
-      padding: EdgeInsets.symmetric(vertical: 22, horizontal: 6),
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 22, horizontal: 6),
       child: Text(
-        'No start time is free on this day for your address.\n'
-        'Try another day.',
+        text,
         textAlign: TextAlign.center,
-        style: TextStyle(
+        style: const TextStyle(
           fontFamily: HFFonts.body,
           fontSize: 11,
           height: 1.7,

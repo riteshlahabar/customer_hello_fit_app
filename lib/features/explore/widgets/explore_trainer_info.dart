@@ -177,4 +177,3 @@ class _Rating extends StatelessWidget {
     );
   }
 }
-

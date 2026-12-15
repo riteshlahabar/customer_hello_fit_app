@@ -26,8 +26,9 @@ class ExploreQuery extends Notifier<String> {
   void set(String value) => state = value;
 }
 
-final exploreQueryProvider =
-    NotifierProvider<ExploreQuery, String>(ExploreQuery.new);
+final exploreQueryProvider = NotifierProvider<ExploreQuery, String>(
+  ExploreQuery.new,
+);
 
 /// The active `.chip`. Null is "All Trainers", the design's default.
 class ExploreCategory extends Notifier<String?> {
@@ -37,8 +38,9 @@ class ExploreCategory extends Notifier<String?> {
   void select(String? categoryId) => state = categoryId;
 }
 
-final exploreCategoryProvider =
-    NotifierProvider<ExploreCategory, String?>(ExploreCategory.new);
+final exploreCategoryProvider = NotifierProvider<ExploreCategory, String?>(
+  ExploreCategory.new,
+);
 
 /// `.sort-row`. Null is the design's "Recommended" — no `sort` on the wire, so
 /// the backend's own default order stands.
@@ -49,8 +51,9 @@ class ExploreSort extends Notifier<ProviderSort?> {
   void select(ProviderSort? sort) => state = sort;
 }
 
-final exploreSortProvider =
-    NotifierProvider<ExploreSort, ProviderSort?>(ExploreSort.new);
+final exploreSortProvider = NotifierProvider<ExploreSort, ProviderSort?>(
+  ExploreSort.new,
+);
 
 /// A page of results, with the total the design's `.result-count` shows.
 typedef ExploreResultPage = ({List<ProviderSummary> rows, int total});
@@ -73,7 +76,9 @@ final exploreResultsProvider = FutureProvider<ExploreResultPage>((ref) async {
   final categoryId = ref.watch(exploreCategoryProvider);
   final sort = ref.watch(exploreSortProvider);
 
-  final result = await ref.watch(providerRepositoryProvider).search(
+  final result = await ref
+      .watch(providerRepositoryProvider)
+      .search(
         query: query.isEmpty ? null : query,
         categoryIds: categoryId == null ? const [] : [categoryId],
         sort: sort,
@@ -83,9 +88,9 @@ final exploreResultsProvider = FutureProvider<ExploreResultPage>((ref) async {
   return switch (result) {
     // `meta.total` is the whole matching count, not this page's length.
     ApiSuccess(:final data, :final meta) => (
-        rows: data,
-        total: asInt(meta?['total'], fallback: data.length),
-      ),
+      rows: data,
+      total: asInt(meta?['total'], fallback: data.length),
+    ),
     ApiFailure(:final message) => throw ExploreFailed(message),
   };
 });

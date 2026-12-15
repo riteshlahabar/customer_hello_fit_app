@@ -19,8 +19,7 @@ class ExploreSearchField extends ConsumerStatefulWidget {
   const ExploreSearchField({super.key});
 
   @override
-  ConsumerState<ExploreSearchField> createState() =>
-      _ExploreSearchFieldState();
+  ConsumerState<ExploreSearchField> createState() => _ExploreSearchFieldState();
 }
 
 class _ExploreSearchFieldState extends ConsumerState<ExploreSearchField> {

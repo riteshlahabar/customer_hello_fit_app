@@ -10,7 +10,8 @@ import 'calendar_chrome.dart';
 /// values handed out are `DateTime(y, m, d)` at local midnight, which is what
 /// `HfDate.wire` then sends as `yyyy-MM-dd`.
 ///
-/// Past days are disabled. Nothing else is: whether a provider is free on a
+/// Past days are disabled, and every day when [enabled] is false — a trainer
+/// with no slots set up (client, 11-12-2026). Nothing else is: whether a provider is free on a
 /// given day is `GET /slots`' answer for that day, and pre-greying days from
 /// anything the app holds would hide real availability.
 class SlotCalendar extends StatelessWidget {
@@ -20,7 +21,11 @@ class SlotCalendar extends StatelessWidget {
     required this.selected,
     required this.onMonth,
     required this.onPick,
+    this.enabled = true,
   });
+
+  /// False greys every day out.
+  final bool enabled;
 
   /// Any day inside the month on show.
   final DateTime month;
@@ -86,7 +91,8 @@ class SlotCalendar extends StatelessWidget {
                       day: day,
                       date: DateTime(month.year, month.month, day),
                       today: today,
-                      selected: selected,
+                      selected: enabled ? selected : null,
+                      enabled: enabled,
                       onPick: onPick,
                     ),
                 ],
@@ -105,10 +111,12 @@ class _Day extends StatelessWidget {
     required this.date,
     required this.today,
     required this.selected,
+    required this.enabled,
     required this.onPick,
   });
 
   final int day;
+  final bool enabled;
   final DateTime date;
   final DateTime today;
   final DateTime? selected;
@@ -116,7 +124,7 @@ class _Day extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final past = date.isBefore(today);
+    final past = !enabled || date.isBefore(today);
     final isSelected =
         selected != null &&
         selected!.year == date.year &&

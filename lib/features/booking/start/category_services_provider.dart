@@ -3,6 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/network/api_result.dart';
 import '../../../core/providers.dart';
 import '../../catalog/data/catalog_models.dart';
+import '../../questionnaire/data/question_models.dart';
+import '../../questionnaire/presentation/questionnaire_providers.dart';
+import 'service_tier.dart';
 import 'start_providers.dart';
 
 /// The services an Explore category offers, filtered by the health answers
@@ -28,9 +31,19 @@ final categoryServicesProvider =
           .toList();
       if (key.questionIds.isEmpty) return inCategory;
 
+      // Only the tiers the "Yes" answers allow (client, 11-12-2026): Premium
+      // and Elite services, not every service a Premium trainer offers.
+      final questions = await ref.watch(
+        questionsProvider(QuestionStage.beforeTrainer).future,
+      );
+      final tiers = allowedTiers(questions, key.questionIds.split(','));
+      final tiered = tiers == null
+          ? inCategory
+          : inCategory.where((s) => serviceInTiers(s.name, tiers)).toList();
+
       final repo = ref.watch(providerRepositoryProvider);
       final kept = await Future.wait(
-        inCategory.map((service) async {
+        tiered.map((service) async {
           final result = await repo.search(
             serviceId: service.id,
             questionIds: key.questionIds,

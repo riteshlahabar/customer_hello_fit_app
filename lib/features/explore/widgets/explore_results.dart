@@ -58,9 +58,8 @@ class ExploreResults extends ConsumerWidget {
           ExploreTrainerTile(
             trainer: trainer,
             saved: saved.contains(trainer.id),
-            onToggleSaved: () => ref
-                .read(savedTrainerIdsProvider.notifier)
-                .toggle(trainer.id),
+            onToggleSaved: () =>
+                ref.read(savedTrainerIdsProvider.notifier).toggle(trainer.id),
             // Page 15 is built as of 27-11-2026 (client) — the card and
             // its "View Profile" button open the real profile.
             onOpen: () => TrainerProfileScreen.push(context, trainer.id),

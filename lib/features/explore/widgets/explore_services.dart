@@ -6,28 +6,33 @@ import '../../booking/start/booking_start_screen.dart';
 import '../../catalog/catalog_providers.dart';
 import '../../catalog/data/catalog_models.dart';
 import '../../questionnaire/presentation/before_trainer_gate.dart';
+import 'explore_category_row.dart';
+import 'explore_category_search.dart';
 
-/// The categories, as tappable cards, at the head of the Explore tab (client,
-/// 11-12-2026: categories here, not services). Admin-managed — whatever
-/// `GET /categories` returns, nothing hard-coded.
+/// The Explore tab body — `HelloFit_Explore_Services_Row_Design_v2.html`
+/// (client, 11-12-2026), without the headline block above the search (client,
+/// same day). Categories come from `GET /categories`, nothing hard-coded.
 ///
-/// A tap asks the BEFORE_TRAINER questions, then opens "Book a session" with
+/// A row asks the BEFORE_TRAINER questions, then opens "Book a session" with
 /// only that category's services: service next, then package, then trainer.
-class ExploreServices extends ConsumerWidget {
+class ExploreServices extends ConsumerStatefulWidget {
   const ExploreServices({super.key});
 
-  Future<void> _open(
-    BuildContext context,
-    WidgetRef ref,
-    ServiceCategory category,
-  ) async {
+  @override
+  ConsumerState<ExploreServices> createState() => _State();
+}
+
+class _State extends ConsumerState<ExploreServices> {
+  String _query = '';
+
+  Future<void> _open(ServiceCategory category) async {
     final answers = await askBeforeTrainer(
       context,
       ref,
       serviceId: category.id,
       serviceName: category.name,
     );
-    if (answers == null || !context.mounted) return;
+    if (answers == null || !mounted) return;
     await BookingStartScreen.push(
       context,
       category: category,
@@ -36,94 +41,91 @@ class ExploreServices extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final categories = ref.watch(serviceCategoriesProvider).value ?? const [];
-    if (categories.isEmpty) return const SizedBox.shrink();
+  Widget build(BuildContext context) {
+    final async = ref.watch(serviceCategoriesProvider);
+    final all = async.value ?? const <ServiceCategory>[];
+    final q = _query.trim().toLowerCase();
+    final shown = q.isEmpty
+        ? all
+        : all.where((c) => c.name.toLowerCase().contains(q)).toList();
 
     return Padding(
-      padding: const EdgeInsets.only(top: 14, bottom: 6),
+      padding: const EdgeInsets.only(top: 24),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text(
-            'EXPLORE SERVICES',
-            style: TextStyle(
-              fontFamily: HFFonts.body,
-              fontSize: 10,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 1.7,
-              color: HFColors.primary,
-            ),
-          ),
-          const SizedBox(height: 10),
-          GridView.count(
-            crossAxisCount: 2,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            mainAxisSpacing: 10,
-            crossAxisSpacing: 10,
-            childAspectRatio: 1.7,
-            children: [
-              for (final c in categories)
-                _CategoryCard(category: c, onTap: () => _open(context, ref, c)),
+          ExploreCategorySearch(onChanged: (v) => setState(() => _query = v)),
+          const SizedBox(height: 17),
+          _ListLabel(count: shown.length),
+          const SizedBox(height: 9),
+          if (async.isLoading && all.isEmpty)
+            const Padding(
+              padding: EdgeInsets.only(top: 40),
+              child: Center(
+                child: CircularProgressIndicator(color: HFColors.primary),
+              ),
+            )
+          else if (shown.isEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 30),
+              child: Text(
+                all.isEmpty
+                    ? 'No category is published yet.'
+                    : 'No category matches "${_query.trim()}".',
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontFamily: HFFonts.body,
+                  fontSize: 11,
+                  color: HFColors.muted,
+                ),
+              ),
+            )
+          else
+            for (final (i, c) in shown.indexed) ...[
+              if (i > 0) const SizedBox(height: 8),
+              ExploreCategoryRow(
+                category: c,
+                index: all.indexOf(c),
+                onTap: () => _open(c),
+              ),
             ],
-          ),
         ],
       ),
     );
   }
 }
 
-class _CategoryCard extends StatelessWidget {
-  const _CategoryCard({required this.category, required this.onTap});
+/// "ALL CATEGORIES" left, "9 categories" right.
+class _ListLabel extends StatelessWidget {
+  const _ListLabel({required this.count});
 
-  final ServiceCategory category;
-  final VoidCallback onTap;
+  final int count;
 
   @override
-  Widget build(BuildContext context) => Material(
-    color: HFColors.listCardFill,
-    borderRadius: BorderRadius.circular(16),
-    child: InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
-      child: Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: HFColors.listCardBorder),
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 2),
+    child: Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        const Text(
+          'ALL CATEGORIES',
+          style: TextStyle(
+            fontFamily: HFFonts.body,
+            fontSize: 10,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 0.9,
+            color: HFColors.ink,
+          ),
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              category.name,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontFamily: HFFonts.body,
-                fontSize: 12,
-                height: 1.3,
-                fontWeight: FontWeight.w700,
-                color: HFColors.ink,
-              ),
-            ),
-            Text(
-              category.serviceCount == 1
-                  ? '1 service'
-                  : '${category.serviceCount} services',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontFamily: HFFonts.body,
-                fontSize: 9,
-                color: HFColors.muted,
-              ),
-            ),
-          ],
+        Text(
+          count == 1 ? '1 category' : '$count categories',
+          style: const TextStyle(
+            fontFamily: HFFonts.body,
+            fontSize: 10,
+            color: Color(0xFF8D8379),
+          ),
         ),
-      ),
+      ],
     ),
   );
 }

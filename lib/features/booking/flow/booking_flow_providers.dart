@@ -25,14 +25,14 @@ class BookingFlowFailed implements Exception {
 ///
 /// Null while the draft has no day or address yet, so page 19 can draw its
 /// calendar before anything is picked.
-final bookingSlotsProvider = FutureProvider.autoDispose<List<SessionSlot>>((
-  ref,
-) async {
+final bookingSlotsProvider = FutureProvider.autoDispose<SlotDay>((ref) async {
   final draft = ref.watch(bookingDraftProvider);
   final date = draft?.date;
   final address = draft?.address;
 
-  if (draft == null || date == null || address == null) return const [];
+  if (draft == null || date == null || address == null) {
+    return const SlotDay(slots: []);
+  }
 
   final result = await ref
       .watch(bookingRepositoryProvider)
@@ -44,10 +44,30 @@ final bookingSlotsProvider = FutureProvider.autoDispose<List<SessionSlot>>((
       );
 
   return switch (result) {
-    ApiSuccess(:final data) => data,
+    ApiSuccess(:final data, :final message) => SlotDay(
+      slots: data,
+      trainerUnpublished:
+          draft.instructorId != null &&
+          data.isEmpty &&
+          (message ?? '').contains(_unpublishedMarker),
+    ),
     ApiFailure(:final message) => throw BookingFlowFailed(message),
   };
 });
+
+/// The server's empty-grid message for a trainer with no saved range at all
+/// (`booking.controller.ts` `emptyGridMessage`) — the envelope carries no
+/// flag for it.
+const _unpublishedMarker = 'not published their availability';
+
+/// One day's grid, and whether the chosen trainer has set up no slots at all
+/// — then every date is disabled (client, 11-12-2026).
+class SlotDay {
+  const SlotDay({required this.slots, this.trainerUnpublished = false});
+
+  final List<SessionSlot> slots;
+  final bool trainerUnpublished;
+}
 
 /// Page 20's price block — `POST /app/customer/bookings/quote`, which creates
 /// nothing.

@@ -4,6 +4,7 @@ import '../../../../core/text/money.dart';
 import '../../../../core/theme/tokens.dart';
 import '../../../catalog/data/package_models.dart';
 import '../package_terms.dart';
+import 'radio_dot.dart';
 
 /// One package card — the website's `.package-option` button: a radio, the
 /// name with its icon, the terms line, and the price with the per-session
@@ -45,7 +46,7 @@ class PackageOption extends StatelessWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _Radio(selected: selected),
+                RadioDot(selected: selected),
                 const SizedBox(width: 11),
                 Expanded(child: _Detail(pack: pack)),
                 if (pack.price != null) ...[
@@ -57,40 +58,6 @@ class PackageOption extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-class _Radio extends StatelessWidget {
-  const _Radio({required this.selected});
-
-  final bool selected;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.only(top: 2),
-      width: 16,
-      height: 16,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        border: Border.all(
-          color: selected ? HFColors.primary : HFColors.cardLine,
-          width: 1.6,
-        ),
-      ),
-      child: selected
-          ? Center(
-              child: Container(
-                width: 8,
-                height: 8,
-                decoration: const BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: HFColors.primary,
-                ),
-              ),
-            )
-          : null,
     );
   }
 }
