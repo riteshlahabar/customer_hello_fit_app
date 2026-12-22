@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../app/widgets/pending_screen.dart';
 import '../../../core/theme/tokens.dart';
 import '../../payment/payment_method_screen.dart';
+import '../../questionnaire/presentation/widgets/questionnaire_prompt.dart';
 import '../booking_detail_screen.dart';
 import '../booking_status.dart';
 import '../data/booking_detail_models.dart';
@@ -63,6 +64,19 @@ class BookingCard extends StatelessWidget {
                   children: [
                     BookingCardTop(booking: booking, chip: chip),
                     BookingCardTrainer(booking: booking),
+                    // Client, 22-12-2026: highlighted until answered.
+                    if (booking.afterBookingDue &&
+                        chip != BookingChip.cancelled &&
+                        chip != BookingChip.completed)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 11),
+                        child: QuestionnairePrompt(
+                          bookingId: booking.id,
+                          categoryId: booking.categoryId,
+                          answered: false,
+                          cancelled: false,
+                        ),
+                      ),
                     // Client, 27-11-2026: the code has to be readable
                     // without opening the booking.
                     SessionCodeCard(sessions: booking.sessions, compact: true),

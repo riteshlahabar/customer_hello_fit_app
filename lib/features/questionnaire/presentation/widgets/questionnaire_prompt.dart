@@ -6,8 +6,8 @@ import '../../data/question_models.dart';
 import '../after_booking_screen.dart';
 import '../questionnaire_providers.dart';
 
-/// "Complete health questionnaire" on the booking detail, until the
-/// AFTER_BOOKING set is in. Hidden while the questions load, when there are
+/// "Complete your questions" on My Bookings' card and the booking detail,
+/// highlighted (client, 22-12-2026) until the AFTER_BOOKING set is in. Hidden while the questions load, when there are
 /// none, on a cancelled booking, and once answered — by `BE`'s flag or by a
 /// submit from this app.
 class QuestionnairePrompt extends ConsumerWidget {
@@ -49,7 +49,7 @@ class QuestionnairePrompt extends ConsumerWidget {
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: HFColors.checkWash),
+              border: Border.all(color: HFColors.primary, width: 1.5),
             ),
             child: const Row(
               children: [
@@ -61,7 +61,7 @@ class QuestionnairePrompt extends ConsumerWidget {
                 SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    'Complete health questionnaire',
+                    'Complete your questions',
                     style: TextStyle(
                       fontFamily: HFFonts.body,
                       fontSize: 12,
@@ -70,10 +70,35 @@ class QuestionnairePrompt extends ConsumerWidget {
                     ),
                   ),
                 ),
-                Icon(Icons.chevron_right, size: 18, color: HFColors.primary),
+                _AnswerNow(),
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The filled pill on the right. The whole box is the tap target.
+class _AnswerNow extends StatelessWidget {
+  const _AnswerNow();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: HFColors.primary,
+        borderRadius: BorderRadius.circular(9),
+      ),
+      child: const Text(
+        'Answer now',
+        style: TextStyle(
+          fontFamily: HFFonts.body,
+          fontSize: 9,
+          fontWeight: FontWeight.w600,
+          color: Colors.white,
         ),
       ),
     );

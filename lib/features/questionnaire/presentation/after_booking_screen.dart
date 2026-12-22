@@ -14,7 +14,7 @@ import 'widgets/questions_loader.dart';
 /// The AFTER_BOOKING questions → `POST /app/bookings/:id/answers`.
 ///
 /// Shown straight after a booking is created, and again from the booking
-/// detail's "Complete health questionnaire" prompt. **Skippable** — the
+/// detail's "Complete your questions" prompt. **Skippable** — the
 /// default until the client rules (`q?`): skip, then finish it later from the
 /// booking detail.
 ///

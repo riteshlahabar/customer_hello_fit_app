@@ -17,6 +17,8 @@ class BookingSummary {
     required this.serviceName,
     required this.durationMin,
     required this.sessions,
+    this.categoryId = '',
+    this.afterBookingDue = false,
     this.createdAt,
     this.addressLabel,
     this.cityName,
@@ -37,6 +39,8 @@ class BookingSummary {
       sessions: asMapList(
         json['sessions'],
       ).map(BookingSessionRow.fromJson).toList(),
+      categoryId: asString(service['categoryId']),
+      afterBookingDue: json['afterBookingDue'] == true,
       createdAt: HfDate.parse(json['createdAt']),
       addressLabel: address['label'] as String?,
       cityName: asMap(address['city'])['name'] as String?,
@@ -45,6 +49,12 @@ class BookingSummary {
 
   final String id;
   final String code;
+
+  /// The booked service's category, which the health questions are asked by.
+  final String categoryId;
+
+  /// The after-booking health questions are still to answer.
+  final bool afterBookingDue;
 
   /// SINGLE or PACKAGE.
   final String type;
