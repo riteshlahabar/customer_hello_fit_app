@@ -21,6 +21,23 @@ class AnswerValue {
       );
 }
 
+/// What the form opens with: the previous answers, for the customer to check
+/// and edit. A question without one stays blank and must be answered.
+Map<String, AnswerValue> previousValues(List<Question> questions) => {
+  for (final q in questions)
+    if (q.previousAnswer case final previous?)
+      q.id: switch (q.answerType) {
+        AnswerType.yesNo || AnswerType.yesNoDetails => AnswerValue(
+          choice: previous.answer,
+          text: previous.details ?? '',
+        ),
+        AnswerType.text => AnswerValue(text: previous.answer),
+        AnswerType.multiChoice => AnswerValue(
+          picked: previous.choices.toSet(),
+        ),
+      },
+};
+
 const answerYes = 'Yes';
 const answerNo = 'No';
 

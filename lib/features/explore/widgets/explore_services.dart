@@ -31,6 +31,7 @@ class _State extends ConsumerState<ExploreServices> {
       ref,
       serviceId: category.id,
       serviceName: category.name,
+      categoryId: category.id,
     );
     if (answers == null || !mounted) return;
     await BookingStartScreen.push(

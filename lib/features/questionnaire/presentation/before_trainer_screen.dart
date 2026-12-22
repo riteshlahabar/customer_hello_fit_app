@@ -18,19 +18,25 @@ class BeforeTrainerScreen extends StatelessWidget {
     super.key,
     required this.serviceId,
     required this.serviceName,
+    required this.categoryId,
   });
 
   final String serviceId;
   final String serviceName;
+  final String categoryId;
 
   static Future<BeforeTrainerAnswers?> push(
     BuildContext context, {
     required String serviceId,
     required String serviceName,
+    required String categoryId,
   }) => Navigator.of(context).push<BeforeTrainerAnswers>(
     MaterialPageRoute(
-      builder: (_) =>
-          BeforeTrainerScreen(serviceId: serviceId, serviceName: serviceName),
+      builder: (_) => BeforeTrainerScreen(
+        serviceId: serviceId,
+        serviceName: serviceName,
+        categoryId: categoryId,
+      ),
     ),
   );
 
@@ -41,6 +47,7 @@ class BeforeTrainerScreen extends StatelessWidget {
       appBar: flowAppBar('HEALTH QUESTIONS'),
       body: QuestionsLoader(
         stage: QuestionStage.beforeTrainer,
+        categoryId: categoryId,
         builder: (questions) => QuestionForm(
           questions: questions,
           header: [HFPageTitle(eyebrow: serviceName.toUpperCase())],

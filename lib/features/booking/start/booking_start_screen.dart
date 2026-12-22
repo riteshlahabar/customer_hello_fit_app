@@ -102,6 +102,7 @@ class _State extends ConsumerState<BookingStartScreen> {
       ref,
       serviceId: service.id,
       serviceName: service.name,
+      categoryId: service.categoryId,
       reuse: true,
     );
     if (answers == null || !mounted) return;

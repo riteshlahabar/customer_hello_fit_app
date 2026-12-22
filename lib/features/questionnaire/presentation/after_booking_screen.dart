@@ -21,18 +21,31 @@ import 'widgets/questions_loader.dart';
 /// [next] is where the customer goes once done or skipped (Checkout, right
 /// after a create); null pops back to whoever opened it.
 class AfterBookingScreen extends ConsumerWidget {
-  const AfterBookingScreen({super.key, required this.bookingId, this.next});
+  const AfterBookingScreen({
+    super.key,
+    required this.bookingId,
+    required this.categoryId,
+    this.next,
+  });
 
   final String bookingId;
+
+  /// The category of the booked service.
+  final String categoryId;
   final Widget Function()? next;
 
   static Future<void> push(
     BuildContext context,
     String bookingId, {
+    required String categoryId,
     Widget Function()? next,
   }) => Navigator.of(context).push(
     MaterialPageRoute<void>(
-      builder: (_) => AfterBookingScreen(bookingId: bookingId, next: next),
+      builder: (_) => AfterBookingScreen(
+        bookingId: bookingId,
+        categoryId: categoryId,
+        next: next,
+      ),
     ),
   );
 
@@ -76,6 +89,7 @@ class AfterBookingScreen extends ConsumerWidget {
       appBar: flowAppBar('HEALTH QUESTIONNAIRE'),
       body: QuestionsLoader(
         stage: QuestionStage.afterBooking,
+        categoryId: categoryId,
         builder: (questions) => QuestionForm(
           questions: questions,
           header: const [HFPageTitle(eyebrow: 'BEFORE YOUR FIRST SESSION')],

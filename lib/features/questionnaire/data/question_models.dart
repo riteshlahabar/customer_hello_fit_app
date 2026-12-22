@@ -29,6 +29,32 @@ enum AnswerType {
   );
 }
 
+/// What the customer answered the last time they booked in the category.
+class PreviousAnswer {
+  const PreviousAnswer({
+    required this.answer,
+    this.choices = const [],
+    this.details,
+  });
+
+  /// Null when the row carries none, so the question opens blank.
+  static PreviousAnswer? fromJson(Object? json) {
+    if (json is! Map<String, dynamic>) return null;
+    return PreviousAnswer(
+      answer: asString(json['answer']),
+      choices: asStringList(json['choices']),
+      details: json['details'] as String?,
+    );
+  }
+
+  /// `Yes` / `No`, or TEXT's answer.
+  final String answer;
+
+  /// MULTI_CHOICE's options, empty on every other type.
+  final List<String> choices;
+  final String? details;
+}
+
 /// One row of `GET /app/questions?stage=`.
 class Question {
   const Question({
@@ -38,6 +64,7 @@ class Question {
     required this.options,
     this.allowedExperienceOptions = const [],
     required this.sortOrder,
+    this.previousAnswer,
   });
 
   factory Question.fromJson(Map<String, dynamic> json) => Question(
@@ -47,6 +74,7 @@ class Question {
     options: asStringList(json['options']),
     allowedExperienceOptions: asStringList(json['allowedExperienceOptions']),
     sortOrder: asInt(json['sortOrder']),
+    previousAnswer: PreviousAnswer.fromJson(json['previousAnswer']),
   );
 
   final String id;
@@ -58,6 +86,9 @@ class Question {
   /// the question does not restrict trainers.
   final List<String> allowedExperienceOptions;
   final int sortOrder;
+
+  /// Null on a first booking, and when the old answer no longer fits.
+  final PreviousAnswer? previousAnswer;
 }
 
 /// One element of `answers: [...]` — `AnswerDto` on the server. `answer` is

@@ -23,6 +23,7 @@ class BookingDraft {
     required this.serviceName,
     required this.durationMin,
     required this.unitPrice,
+    required this.categoryId,
     required this.categoryName,
     required this.packageId,
     required this.packageName,
@@ -46,6 +47,7 @@ class BookingDraft {
   final String serviceName;
   final int durationMin;
   final double unitPrice;
+  final String categoryId;
   final String categoryName;
 
   /// The chosen package. `participantCount` on the create may only be the
@@ -104,6 +106,7 @@ class BookingDraft {
     serviceName: serviceName,
     durationMin: durationMin,
     unitPrice: unitPrice,
+    categoryId: categoryId,
     categoryName: categoryName,
     packageId: packageId,
     packageName: packageName,

@@ -100,6 +100,7 @@ class _Body extends StatelessWidget {
         BookingDetailHead(detail: detail),
         QuestionnairePrompt(
           bookingId: detail.id,
+          categoryId: detail.categoryId,
           answered: detail.afterBookingAnswered == true,
           cancelled: detail.cancelReason?.isNotEmpty == true,
         ),

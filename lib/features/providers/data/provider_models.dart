@@ -125,6 +125,7 @@ class ProviderService {
     required this.durationMin,
     required this.price,
     required this.level,
+    required this.categoryId,
     required this.categoryName,
   });
 
@@ -136,6 +137,7 @@ class ProviderService {
         durationMin: asInt(json['durationMin']),
         price: asDouble(json['price']),
         level: asString(json['level'], fallback: 'ALL_LEVELS'),
+        categoryId: asString(asMap(json['category'])['id']),
         categoryName: asString(asMap(json['category'])['name']),
       );
 
@@ -151,6 +153,7 @@ class ProviderService {
 
   /// BEGINNER, INTERMEDIATE, ADVANCED or ALL_LEVELS.
   final String level;
+  final String categoryId;
   final String categoryName;
 }
 

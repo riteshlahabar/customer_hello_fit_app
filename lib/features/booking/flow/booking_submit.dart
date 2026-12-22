@@ -98,7 +98,11 @@ Future<void> submitBooking(BuildContext context, WidgetRef ref) async {
       await nav.push(
         MaterialPageRoute<void>(
           builder: (_) => askAfter
-              ? AfterBookingScreen(bookingId: data.id, next: checkout)
+              ? AfterBookingScreen(
+                  bookingId: data.id,
+                  categoryId: draft.categoryId,
+                  next: checkout,
+                )
               : checkout(),
         ),
       );

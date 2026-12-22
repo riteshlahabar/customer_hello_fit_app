@@ -1,8 +1,9 @@
 import '../data/question_models.dart';
 
 /// The BEFORE_TRAINER answers for the booking being built. Held until the
-/// booking create sends them, then dropped — answers are per booking (`q?`
-/// with the client whether a later booking may reuse them).
+/// booking create sends them, then dropped — answers are per booking. A later
+/// booking opens the form with them filled in, read back from the server
+/// (client, 22-12-2026).
 class BeforeTrainerAnswers {
   const BeforeTrainerAnswers({
     required this.serviceId,

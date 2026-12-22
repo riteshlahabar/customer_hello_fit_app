@@ -44,6 +44,7 @@ Future<void> startBookingFromTrainer(
     ref,
     serviceId: service.id,
     serviceName: service.name,
+    categoryId: service.categoryId,
   );
   if (answers == null || !context.mounted) return;
 
@@ -71,6 +72,7 @@ Future<void> startBookingFromTrainer(
           // The admin-set service rate (client, 17-11-2026) — the figure the
           // package's percent is worked against, never a provider's own price.
           unitPrice: service.price,
+          categoryId: service.categoryId,
           categoryName: service.categoryName,
           packageId: pack.id,
           packageName: pack.name,

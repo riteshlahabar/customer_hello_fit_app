@@ -21,6 +21,27 @@ final questionsProvider = FutureProvider.family<List<Question>, QuestionStage>((
   };
 });
 
+/// The questions a form opens with, each with the customer's own answer from
+/// their last booking in the category (client, 22-12-2026).
+///
+/// Apart from [questionsProvider], which is cached while the app runs: these
+/// are one person's health answers, so they are read afresh for every form and
+/// dropped when it closes — never shown stale, or to whoever signs in next.
+final bookingQuestionsProvider = FutureProvider.autoDispose
+    .family<List<Question>, ({QuestionStage stage, String categoryId})>((
+      ref,
+      key,
+    ) async {
+      final result = await ref
+          .watch(questionnaireRepositoryProvider)
+          .questions(key.stage, categoryId: key.categoryId);
+
+      return switch (result) {
+        ApiSuccess(:final data) => data,
+        ApiFailure(:final message) => throw Exception(message),
+      };
+    });
+
 /// The BEFORE_TRAINER answers of the booking in progress.
 class BeforeTrainerAnswersNotifier extends Notifier<BeforeTrainerAnswers?> {
   @override

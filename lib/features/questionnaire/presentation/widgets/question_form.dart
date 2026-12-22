@@ -14,7 +14,8 @@ typedef AnswersSubmit =
       List<String> restrictQuestionIds,
     );
 
-/// Every question of one stage, all mandatory. On submit it checks each one,
+/// Every question of one stage, all mandatory, opening with the customer's
+/// previous answers where there are any. On submit it checks each one,
 /// marks every gap inline and scrolls to the first; a refusal from the
 /// server is shown the same way.
 class QuestionForm extends StatefulWidget {
@@ -40,7 +41,8 @@ class QuestionForm extends StatefulWidget {
 }
 
 class _QuestionFormState extends State<QuestionForm> {
-  final _values = <String, AnswerValue>{};
+  /// Seeded once, when the form opens; from then on it is the customer's.
+  late final _values = previousValues(widget.questions);
   final _keys = <String, GlobalKey>{};
   Map<String, String> _errors = const {};
   bool _busy = false;

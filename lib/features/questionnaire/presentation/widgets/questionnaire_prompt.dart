@@ -14,11 +14,13 @@ class QuestionnairePrompt extends ConsumerWidget {
   const QuestionnairePrompt({
     super.key,
     required this.bookingId,
+    required this.categoryId,
     required this.answered,
     required this.cancelled,
   });
 
   final String bookingId;
+  final String categoryId;
   final bool answered;
   final bool cancelled;
 
@@ -38,7 +40,11 @@ class QuestionnairePrompt extends ConsumerWidget {
         borderRadius: BorderRadius.circular(16),
         child: InkWell(
           borderRadius: BorderRadius.circular(16),
-          onTap: () => AfterBookingScreen.push(context, bookingId),
+          onTap: () => AfterBookingScreen.push(
+            context,
+            bookingId,
+            categoryId: categoryId,
+          ),
           child: Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(

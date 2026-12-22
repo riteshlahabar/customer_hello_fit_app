@@ -21,10 +21,18 @@ class QuestionnaireRepository {
 
   final ApiClient _api;
 
-  /// Active questions of one stage, in the admin's `sortOrder`.
-  Future<ApiResult<List<Question>>> questions(QuestionStage stage) => _api.get(
+  /// Active questions of one stage, in the admin's `sortOrder`. With a
+  /// [categoryId], each carries the customer's own answer from their last
+  /// booking in it.
+  Future<ApiResult<List<Question>>> questions(
+    QuestionStage stage, {
+    String categoryId = '',
+  }) => _api.get(
     _questionsPath,
-    query: {'stage': stage.wire},
+    query: {
+      'stage': stage.wire,
+      if (categoryId.isNotEmpty) 'categoryId': categoryId,
+    },
     parse: (data) {
       final rows = asMapList(data).map(Question.fromJson).toList()
         ..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));

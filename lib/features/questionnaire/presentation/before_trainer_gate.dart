@@ -9,7 +9,8 @@ import 'before_trainer_screen.dart';
 import 'questionnaire_providers.dart';
 
 /// Asks the BEFORE_TRAINER questions for [serviceId] and holds the answers
-/// for the booking create. Null when the customer backed out.
+/// for the booking create. Null when the customer backed out. The form opens
+/// with the answers of the customer's last booking in [categoryId].
 ///
 /// With [reuse], answers already held for this service are returned without
 /// asking again — the Explore card asks first, then page "Book a session"
@@ -19,6 +20,7 @@ Future<BeforeTrainerAnswers?> askBeforeTrainer(
   WidgetRef ref, {
   required String serviceId,
   required String serviceName,
+  required String categoryId,
   bool reuse = false,
 }) async {
   final store = ref.read(beforeTrainerAnswersProvider.notifier);
@@ -48,6 +50,7 @@ Future<BeforeTrainerAnswers?> askBeforeTrainer(
     context,
     serviceId: serviceId,
     serviceName: serviceName,
+    categoryId: categoryId,
   );
   if (answers != null) store.set(answers);
   return answers;

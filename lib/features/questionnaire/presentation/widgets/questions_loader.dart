@@ -12,21 +12,30 @@ class QuestionsLoader extends ConsumerWidget {
   const QuestionsLoader({
     super.key,
     required this.stage,
+    required this.categoryId,
     required this.builder,
   });
 
   final QuestionStage stage;
+
+  /// The category being booked, whose last answers fill the form in.
+  final String categoryId;
   final Widget Function(List<Question> questions) builder;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return switch (ref.watch(questionsProvider(stage))) {
+    final questions = bookingQuestionsProvider((
+      stage: stage,
+      categoryId: categoryId,
+    ));
+
+    return switch (ref.watch(questions)) {
       AsyncData(:final value) => builder(value),
       AsyncError(:final error) => ListView(
         children: [
           FlowFailed(
             message: error.toString().replaceFirst('Exception: ', ''),
-            onRetry: () => ref.invalidate(questionsProvider(stage)),
+            onRetry: () => ref.invalidate(questions),
           ),
         ],
       ),

@@ -73,6 +73,7 @@ class TrainerPickScreen extends ConsumerWidget {
             serviceName: service.name,
             durationMin: service.durationMin,
             unitPrice: service.basePrice,
+            categoryId: service.categoryId,
             categoryName: service.categoryName,
             packageId: pack.id,
             packageName: pack.name,

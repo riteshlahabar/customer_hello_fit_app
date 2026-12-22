@@ -82,6 +82,7 @@ class BookingDetail {
     required this.addons,
     required this.source,
     this.serviceId,
+    this.categoryId = '',
     this.addressLine,
     this.cancelReason,
     this.holdExpiresAt,
@@ -105,6 +106,7 @@ class BookingDetail {
       sessionCount: asInt(json['sessionCount'], fallback: 1),
       participantCount: asInt(json['participantCount'], fallback: 1),
       serviceId: service['id'] as String?,
+      categoryId: asString(service['categoryId']),
       serviceName: asString(service['name']),
       durationMin: asInt(service['durationMin']),
       sessions: asMapList(
@@ -146,6 +148,7 @@ class BookingDetail {
   /// How many people the session is for. Fixed by the package.
   final int participantCount;
   final String? serviceId;
+  final String categoryId;
   final String serviceName;
   final int durationMin;
   final List<BookingSessionRow> sessions;

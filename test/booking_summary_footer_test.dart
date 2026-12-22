@@ -32,6 +32,7 @@ BookingDraft draft() => const BookingDraft(
   serviceName: 'Personal Training',
   durationMin: 60,
   unitPrice: 1000,
+  categoryId: 'c1',
   categoryName: 'Yoga',
   packageId: 'pkg1',
   packageName: 'Starter',
