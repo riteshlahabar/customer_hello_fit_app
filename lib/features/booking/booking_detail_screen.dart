@@ -25,11 +25,9 @@ final bookingDetailProvider = FutureProvider.family<BookingDetail, String>((
 
 /// Page 29, Booking Details — pushed from a card on page 27.
 ///
-/// **This is where the session code is shown** (client, 27-11-2026). The code
-/// is already on the wire: it is minted when the booking is made and the
-/// detail payload has always carried it, so nothing new was needed on the API
-/// — the app simply never drew it. [SessionCodeCard] sits directly under the
-/// trainer, which is who asks for it.
+/// **This is where the Start OTP and End OTP are shown** (client, 27-11-2026
+/// and 24-12-2026). [SessionCodeCard] sits directly under the trainer, which
+/// is who asks for them.
 ///
 /// The design's own action bar — Reschedule and Cancel — is **not** drawn:
 /// customer-side reschedule (page 30) is out of scope, and Cancel Booking is

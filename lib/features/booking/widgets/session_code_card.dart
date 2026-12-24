@@ -4,19 +4,14 @@ import '../../../core/dates/hf_date.dart';
 import '../../../core/theme/tokens.dart';
 import '../data/booking_session_models.dart';
 
-/// The session code, which the customer gives the trainer at the end of the
-/// session (client, 27-11-2026: *"when booking completed then code come, now
-/// the code not shown on customer app, show this code"*).
+/// The OTP the customer reads out to the trainer (client, 24-12-2026): the
+/// **Start OTP** before a session, then the **End OTP** once the trainer has
+/// started it. Never both — the API sends only the one that is due, and
+/// [BookingSessionRow.dueOtp] is the one rule here.
 ///
-/// It is `BookingSession.checkInOtp`, minted when the booking is made, and it
-/// is what `POST app/instructor/bookings/:id/complete` checks — so without it
-/// on screen the trainer cannot close the booking at all. **No design draws
-/// it**, in either pack: the trainer app has the four boxes to type it into
-/// and nothing ever showed the customer what to read out. This is that half.
-///
-/// Drawn only while the session can still be completed. A code on a finished
-/// or cancelled session is noise at best, and at worst reads as something
-/// still to do.
+/// Drawn only while the session still needs one. A code on a finished or
+/// cancelled session is noise at best, and at worst reads as something still
+/// to do.
 class SessionCodeCard extends StatelessWidget {
   const SessionCodeCard({
     super.key,
@@ -26,23 +21,29 @@ class SessionCodeCard extends StatelessWidget {
 
   final List<BookingSessionRow> sessions;
 
-  /// The one-line form page 27's card carries: the next session's code only.
+  /// The one-line form page 27's card carries: one session's code only — the
+  /// running session's if there is one, else the next.
   final bool compact;
 
-  /// A session whose code still matters: it has one, and it has neither
-  /// finished nor been called off.
   static bool _live(BookingSessionRow session) =>
-      session.checkInOtp?.isNotEmpty == true &&
-      session.status != 'COMPLETED' &&
-      !session.isCancelled &&
-      !session.status.startsWith('NO_SHOW_');
+      session.dueOtp?.isNotEmpty == true;
 
   @override
   Widget build(BuildContext context) {
     final live = sessions.where(_live).toList();
     if (live.isEmpty) return const SizedBox.shrink();
 
-    if (compact) return _Compact(session: live.first);
+    if (compact) {
+      return _Compact(
+        session: live.firstWhere(
+          (session) => session.isInProgress,
+          orElse: () => live.first,
+        ),
+      );
+    }
+
+    final many = live.length > 1;
+    final when = live.first.isInProgress ? 'end' : 'start';
 
     return Container(
       margin: const EdgeInsets.only(top: 14),
@@ -55,9 +56,9 @@ class SessionCodeCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'SESSION CODE',
-            style: TextStyle(
+          Text(
+            many ? 'SESSION OTPS' : live.first.otpLabel.toUpperCase(),
+            style: const TextStyle(
               fontFamily: HFFonts.body,
               fontSize: 9,
               fontWeight: FontWeight.w700,
@@ -66,17 +67,18 @@ class SessionCodeCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 3),
-          const Text(
-            'Give this code to your trainer at the end of the session.',
-            style: TextStyle(
+          Text(
+            many
+                ? 'Give each OTP to your trainer when that session starts or ends.'
+                : 'Give this OTP to your trainer at the $when of the session.',
+            style: const TextStyle(
               fontFamily: HFFonts.body,
               fontSize: 10,
               height: 1.6,
               color: HFColors.bodyMuted,
             ),
           ),
-          for (final session in live)
-            _Row(session: session, many: live.length > 1),
+          for (final session in live) _Row(session: session, many: many),
         ],
       ),
     );
@@ -92,7 +94,7 @@ class _Row extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final code = session.checkInOtp ?? '';
+    final code = session.dueOtp ?? '';
     final date = session.sessionDate;
 
     return Padding(
@@ -130,8 +132,9 @@ class _Row extends StatelessWidget {
                 padding: const EdgeInsets.only(left: 4),
                 child: Text(
                   date == null
-                      ? 'Session ${session.sequence}'
-                      : '${HfDate.format(date)}\n${session.slotLabel}',
+                      ? '${session.otpLabel}\nSession ${session.sequence}'
+                      : '${session.otpLabel} · ${HfDate.format(date)}\n'
+                            '${session.slotLabel}',
                   textAlign: TextAlign.right,
                   style: const TextStyle(
                     fontFamily: HFFonts.body,
@@ -167,9 +170,9 @@ class _Compact extends StatelessWidget {
         children: [
           const Icon(Icons.vpn_key_outlined, size: 13, color: HFColors.primary),
           const SizedBox(width: 7),
-          const Text(
-            'SESSION CODE',
-            style: TextStyle(
+          Text(
+            session.otpLabel.toUpperCase(),
+            style: const TextStyle(
               fontFamily: HFFonts.body,
               fontSize: 8,
               fontWeight: FontWeight.w700,
@@ -179,7 +182,7 @@ class _Compact extends StatelessWidget {
           ),
           const Spacer(),
           Text(
-            session.checkInOtp ?? '',
+            session.dueOtp ?? '',
             style: const TextStyle(
               fontFamily: HFFonts.display,
               fontWeight: FontWeight.w400,
