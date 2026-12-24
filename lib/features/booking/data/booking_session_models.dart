@@ -58,6 +58,7 @@ class BookingSessionRow {
     this.instructorName,
     this.instructorPhotoUrl,
     this.checkInOtp,
+    this.checkOutOtp,
   });
 
   factory BookingSessionRow.fromJson(Map<String, dynamic> json) {
@@ -75,6 +76,7 @@ class BookingSessionRow {
       instructorName: instructor['name'] as String?,
       instructorPhotoUrl: instructor['photoUrl'] as String?,
       checkInOtp: json['checkInOtp'] as String?,
+      checkOutOtp: json['checkOutOtp'] as String?,
     );
   }
 
@@ -94,8 +96,26 @@ class BookingSessionRow {
   final String? instructorName;
   final String? instructorPhotoUrl;
 
-  /// The 4-digit code shown to the teacher at the door.
+  /// Start OTP: the 4 digits the trainer types to start the session.
   final String? checkInOtp;
+
+  /// End OTP: a different 4 digits, sent only once the session has started.
+  final String? checkOutOtp;
+
+  bool get isInProgress => status == 'IN_PROGRESS';
+
+  /// The OTP this session needs next — the End OTP while it runs, the Start
+  /// OTP before that, and null once it has finished or been called off.
+  String? get dueOtp {
+    if (isInProgress) return checkOutOtp;
+
+    final over =
+        status == 'COMPLETED' || isCancelled || status.startsWith('NO_SHOW_');
+    return over ? null : checkInOtp;
+  }
+
+  /// What the screens call [dueOtp].
+  String get otpLabel => isInProgress ? 'End OTP' : 'Start OTP';
 
   String get slotLabel =>
       '${HfDate.clock(fromMinute)} – ${HfDate.clock(toMinute)}';

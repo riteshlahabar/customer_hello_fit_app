@@ -4,14 +4,15 @@ import 'package:customer_app/features/booking/widgets/session_code_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// The session code on the customer's side (client, 27-11-2026).
+/// The Start OTP and End OTP on the customer's side (client, 24-12-2026).
 ///
-/// It is the only thing that lets a trainer close a booking, so the rules
-/// about when it is drawn are worth holding down.
+/// They are the only thing that lets a trainer start and end a session, so
+/// the rules about which one is drawn are worth holding down.
 void main() {
   BookingSessionRow row({
     required String status,
     String? code = '4821',
+    String? endCode,
     int sequence = 1,
   }) => BookingSessionRow.fromJson({
     'id': 'ses-$sequence',
@@ -21,6 +22,7 @@ void main() {
     'status': status,
     'sessionDate': '02-12-2026',
     'checkInOtp': code,
+    'checkOutOtp': endCode,
   });
 
   Future<void> pump(
@@ -44,10 +46,56 @@ void main() {
     for (final digit in ['4', '8', '2', '1']) {
       expect(find.text(digit), findsOneWidget);
     }
+    expect(find.text('START OTP'), findsOneWidget);
     expect(
-      find.text('Give this code to your trainer at the end of the session.'),
+      find.text('Give this OTP to your trainer at the start of the session.'),
       findsOneWidget,
     );
+  });
+
+  testWidgets('a started session shows the End OTP and not the Start OTP', (
+    tester,
+  ) async {
+    // Even if a server sent both, only the one that is due is drawn.
+    await pump(tester, [row(status: 'IN_PROGRESS', endCode: '7360')]);
+
+    for (final digit in ['7', '3', '6', '0']) {
+      expect(find.text(digit), findsOneWidget);
+    }
+    expect(find.text('4'), findsNothing);
+    expect(find.text('END OTP'), findsOneWidget);
+    expect(find.text('START OTP'), findsNothing);
+    expect(
+      find.text('Give this OTP to your trainer at the end of the session.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('an End OTP that arrived early is never drawn', (tester) async {
+    await pump(tester, [row(status: 'ASSIGNED', endCode: '7360')]);
+
+    expect(find.text('7'), findsNothing);
+    expect(find.text('END OTP'), findsNothing);
+  });
+
+  testWidgets('a started session with no End OTP shows nothing', (
+    tester,
+  ) async {
+    await pump(tester, [row(status: 'IN_PROGRESS')]);
+
+    expect(find.text('4'), findsNothing);
+    expect(find.text('END OTP'), findsNothing);
+  });
+
+  testWidgets('the compact form follows the running session', (tester) async {
+    await pump(tester, [
+      row(status: 'CONFIRMED', code: '2222'),
+      row(status: 'IN_PROGRESS', code: null, endCode: '7360', sequence: 2),
+    ], compact: true);
+
+    expect(find.text('END OTP'), findsOneWidget);
+    expect(find.text('7360'), findsOneWidget);
+    expect(find.text('2222'), findsNothing);
   });
 
   testWidgets('a completed session shows nothing', (tester) async {
@@ -73,7 +121,7 @@ void main() {
     await pump(tester, [row(status: 'CONFIRMED', code: null)]);
 
     expect(find.byType(SizedBox), findsWidgets);
-    expect(find.text('SESSION CODE'), findsNothing);
+    expect(find.text('START OTP'), findsNothing);
   });
 
   testWidgets('a package dates every code it draws', (tester) async {
@@ -86,7 +134,7 @@ void main() {
     // The spent one is gone; the two live ones each carry their own date, in
     // dd-mm-yyyy (hard rule 4).
     expect(find.text('1'), findsNothing);
-    expect(find.textContaining('02-12-2026'), findsNWidgets(2));
+    expect(find.textContaining('Start OTP · 02-12-2026'), findsNWidgets(2));
   });
 
   testWidgets('the compact form is the next live code only', (tester) async {
