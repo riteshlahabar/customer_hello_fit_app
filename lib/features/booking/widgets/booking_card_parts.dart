@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/tokens.dart';
 import '../booking_status.dart';
 import '../data/booking_detail_models.dart';
+import '../data/booking_session_models.dart';
 
 /// `.top` — the booking reference and its status chip.
 class BookingCardTop extends StatelessWidget {
@@ -53,15 +54,47 @@ class BookingCardTop extends StatelessWidget {
   }
 }
 
-/// `.trainer` — the provider's photograph, name and the service on the right.
-class BookingCardTrainer extends StatelessWidget {
-  const BookingCardTrainer({super.key, required this.booking});
+/// The course, over the trainer who gives it (client, 24-12-2026).
+class BookingCardCourse extends StatelessWidget {
+  const BookingCardCourse({super.key, required this.name});
 
-  final BookingSummary booking;
+  final String name;
 
   @override
   Widget build(BuildContext context) {
-    final session = booking.firstSession;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Text(
+        name,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        style: const TextStyle(
+          fontFamily: HFFonts.body,
+          fontSize: 13,
+          height: 1.3,
+          fontWeight: FontWeight.w700,
+          color: HFColors.ink,
+        ),
+      ),
+    );
+  }
+}
+
+/// `.trainer` — the provider's photograph, name and the session's length.
+class BookingCardTrainer extends StatelessWidget {
+  const BookingCardTrainer({
+    super.key,
+    required this.booking,
+    required this.session,
+  });
+
+  final BookingSummary booking;
+
+  /// The session the card shows, whose trainer this is.
+  final BookingSessionRow? session;
+
+  @override
+  Widget build(BuildContext context) {
     final url = session?.instructorPhotoUrl;
     final placeholder = Container(
       color: HFColors.taupe,
@@ -104,8 +137,10 @@ class BookingCardTrainer extends StatelessWidget {
                   color: HFColors.ink,
                 ),
               ),
+              // The design draws the trainer's job title here; the API has no
+              // such field. Owed to the client.
               Text(
-                bookingSubtitle(booking),
+                '${booking.durationMin} minutes',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
@@ -115,22 +150,6 @@ class BookingCardTrainer extends StatelessWidget {
                 ),
               ),
             ],
-          ),
-        ),
-        const SizedBox(width: HFSpacing.sm),
-        SizedBox(
-          width: 74,
-          child: Text(
-            booking.serviceName,
-            textAlign: TextAlign.right,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              fontFamily: HFFonts.body,
-              fontSize: 9,
-              height: 1.3,
-              color: HFColors.muted,
-            ),
           ),
         ),
       ],

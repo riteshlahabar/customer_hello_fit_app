@@ -49,18 +49,3 @@ BookingChip bookingChipFor(BookingSummary booking) {
 
   return BookingChip.confirmed;
 }
-
-/// `.trainer small` — the line under the provider's name.
-///
-/// **The design puts the trainer's job title there ("Certified Personal
-/// Trainer"); no such field exists.** `BookingSessionRow` carries the
-/// provider's id, name and photo and nothing else, and §3.6's payload has no
-/// headline. The slot takes what the booking does know instead: how long a
-/// session runs, and how many of them a package holds. Owed to the client.
-String bookingSubtitle(BookingSummary booking) {
-  final duration = '${booking.durationMin} minutes';
-
-  return booking.sessions.length > 1
-      ? '$duration · ${booking.sessions.length} sessions'
-      : duration;
-}

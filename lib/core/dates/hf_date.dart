@@ -74,6 +74,12 @@ abstract final class HfDate {
   static DateTime _ist(DateTime value) =>
       value.isUtc ? value.add(_istOffset) : value;
 
+  /// Today's calendar day in India, whatever zone the phone is set to.
+  static DateTime today([DateTime? now]) {
+    final ist = _ist((now ?? DateTime.now()).toUtc());
+    return DateTime(ist.year, ist.month, ist.day);
+  }
+
   /// A calendar day as a person reads it: `25-11-2026`.
   static String format(DateTime date) {
     final ist = _ist(date);
