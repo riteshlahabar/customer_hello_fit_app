@@ -35,6 +35,7 @@ class BookingRepository {
     required DateTime date,
     required String addressId,
     String? instructorId,
+    String? packageId,
   }) => _api.get(
     '/app/customer/slots',
     query: {
@@ -42,8 +43,28 @@ class BookingRepository {
       'date': HfDate.wire(date),
       'addressId': addressId,
       'instructorId': ?instructorId,
+      'packageId': ?packageId,
     },
     parse: (data) => asMapList(data).map(SessionSlot.fromJson).toList(),
+  );
+
+  /// The days the calendar may offer (client, 15-12-2026): those the trainer
+  /// is available for, for every session of the package. Sent dd-mm-yyyy.
+  Future<ApiResult<Set<DateTime>>> openDates({
+    required String serviceId,
+    required String addressId,
+    String? instructorId,
+    String? packageId,
+  }) => _api.get(
+    '/app/customer/slots/dates',
+    query: {
+      'serviceId': serviceId,
+      'addressId': addressId,
+      'instructorId': ?instructorId,
+      'packageId': ?packageId,
+    },
+    parse: (data) =>
+        asStringList(data).map(HfDate.parse).whereType<DateTime>().toSet(),
   );
 
   /// US-C09 / US-A09 — the breakup before payment. Creates nothing.

@@ -36,30 +36,30 @@ class BookingDateScreen extends ConsumerStatefulWidget {
 }
 
 class _State extends ConsumerState<BookingDateScreen> {
-  DateTime _month = DateTime.now();
+  late DateTime _month = ref.read(bookingDraftProvider)?.date ?? DateTime.now();
 
-  @override
-  void initState() {
-    super.initState();
+  /// The design opens with a day already chosen: the first one that can be
+  /// booked, unless the customer's own choice is still open.
+  void _settle(Set<DateTime> open) {
     final date = ref.read(bookingDraftProvider)?.date;
-    if (date != null) {
-      _month = date;
-    } else {
-      // The design opens with a day already chosen, so the grid is never
-      // empty for a reason the customer cannot see.
-      final now = DateTime.now();
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        ref
-            .read(bookingDraftProvider.notifier)
-            .setDate(DateTime(now.year, now.month, now.day));
-      });
-    }
+    if (open.isEmpty || open.contains(date)) return;
+
+    final first = open.reduce((a, b) => a.isBefore(b) ? a : b);
+    ref.read(bookingDraftProvider.notifier).setDate(first);
+    setState(() => _month = first);
   }
 
   @override
   Widget build(BuildContext context) {
     final draft = ref.watch(bookingDraftProvider);
     final slots = ref.watch(bookingSlotsProvider);
+    final openDates = ref.watch(bookingOpenDatesProvider);
+    final open = openDates.value ?? const <DateTime>{};
+    final dateOpen = open.contains(draft?.date);
+
+    ref.listen(bookingOpenDatesProvider, (_, next) {
+      if (next case AsyncData(:final value)) _settle(value);
+    });
 
     if (draft == null) return const SizedBox.shrink();
 
@@ -93,7 +93,7 @@ class _State extends ConsumerState<BookingDateScreen> {
           const SizedBox(height: 18),
           SlotCalendar(
             month: _month,
-            enabled: !(slots.value?.trainerUnpublished ?? false),
+            openDays: open,
             selected: draft.date,
             onMonth: (delta) => setState(
               () => _month = DateTime(_month.year, _month.month + delta, 1),
@@ -103,20 +103,24 @@ class _State extends ConsumerState<BookingDateScreen> {
           ),
           FlowSectionHead(
             'Available Time Slots',
-            trailing: draft.date == null ? null : HfDate.format(draft.date!),
+            trailing: dateOpen ? HfDate.format(draft.date!) : null,
           ),
           switch (slots) {
-            AsyncData(:final value) when value.trainerUnpublished =>
-              const _NoSlots(
-                'This trainer hasn\'t opened any slots yet. Please pick '
-                'another trainer or check back soon.',
-              ),
-            AsyncData(:final value) when value.slots.isEmpty => const _NoSlots(
-              'No start time is free on this day for your address.\n'
-              'Try another day.',
+            _ when openDates.hasError => FlowFailed(
+              message: openDates.error.toString(),
+              onRetry: () => ref.invalidate(bookingOpenDatesProvider),
             ),
-            AsyncData(:final value) => SlotGrid(
-              slots: value.slots,
+            _ when openDates.hasValue && open.isEmpty => const _NoSlots(
+              'This trainer hasn\'t opened enough slots for this package yet. '
+              'Please pick another trainer or check back soon.',
+            ),
+            AsyncData(:final value) when dateOpen && value.isEmpty =>
+              const _NoSlots(
+                'No start time is free on this day for your address.\n'
+                'Try another day.',
+              ),
+            AsyncData(:final value) when dateOpen => SlotGrid(
+              slots: value,
               selected: draft.slot,
               showPool: draft.instructorId == null,
               onPick: (slot) =>
@@ -133,7 +137,7 @@ class _State extends ConsumerState<BookingDateScreen> {
               ),
             ),
           },
-          if (draft.date case final date? when draft.slot != null)
+          if (draft.date case final date? when dateOpen && draft.slot != null)
             Padding(
               padding: const EdgeInsets.only(top: 17),
               child: FlowFactStrip(
@@ -148,7 +152,7 @@ class _State extends ConsumerState<BookingDateScreen> {
           const SizedBox(height: HFSpacing.lg),
           HFPrimaryButton(
             label: 'Confirm Date & Time',
-            onPressed: draft.hasSlot
+            onPressed: dateOpen && draft.hasSlot
                 ? () => BookingSummaryScreen.push(context)
                 : null,
           ),

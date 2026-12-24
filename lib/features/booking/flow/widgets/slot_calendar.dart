@@ -10,10 +10,8 @@ import 'calendar_chrome.dart';
 /// values handed out are `DateTime(y, m, d)` at local midnight, which is what
 /// `HfDate.wire` then sends as `yyyy-MM-dd`.
 ///
-/// Past days are disabled, and every day when [enabled] is false — a trainer
-/// with no slots set up (client, 11-12-2026). Nothing else is: whether a provider is free on a
-/// given day is `GET /slots`' answer for that day, and pre-greying days from
-/// anything the app holds would hide real availability.
+/// Only [openDays] can be tapped (client, 15-12-2026) — the server's answer,
+/// `GET /slots/dates`. Every other day is greyed out, past ones included.
 class SlotCalendar extends StatelessWidget {
   const SlotCalendar({
     super.key,
@@ -21,11 +19,11 @@ class SlotCalendar extends StatelessWidget {
     required this.selected,
     required this.onMonth,
     required this.onPick,
-    this.enabled = true,
+    required this.openDays,
   });
 
-  /// False greys every day out.
-  final bool enabled;
+  /// Local midnights, as the cells are.
+  final Set<DateTime> openDays;
 
   /// Any day inside the month on show.
   final DateTime month;
@@ -90,9 +88,10 @@ class SlotCalendar extends StatelessWidget {
                     _Day(
                       day: day,
                       date: DateTime(month.year, month.month, day),
-                      today: today,
-                      selected: enabled ? selected : null,
-                      enabled: enabled,
+                      selected: selected,
+                      enabled: openDays.contains(
+                        DateTime(month.year, month.month, day),
+                      ),
                       onPick: onPick,
                     ),
                 ],
@@ -109,7 +108,6 @@ class _Day extends StatelessWidget {
   const _Day({
     required this.day,
     required this.date,
-    required this.today,
     required this.selected,
     required this.enabled,
     required this.onPick,
@@ -118,14 +116,13 @@ class _Day extends StatelessWidget {
   final int day;
   final bool enabled;
   final DateTime date;
-  final DateTime today;
   final DateTime? selected;
   final ValueChanged<DateTime> onPick;
 
   @override
   Widget build(BuildContext context) {
-    final past = !enabled || date.isBefore(today);
     final isSelected =
+        enabled &&
         selected != null &&
         selected!.year == date.year &&
         selected!.month == date.month &&
@@ -134,12 +131,12 @@ class _Day extends StatelessWidget {
     return Material(
       color: isSelected
           ? HFColors.primary
-          : past
+          : !enabled
           ? Colors.transparent
           : HFColors.searchFill,
       borderRadius: BorderRadius.circular(11),
       child: InkWell(
-        onTap: past ? null : () => onPick(date),
+        onTap: !enabled ? null : () => onPick(date),
         borderRadius: BorderRadius.circular(11),
         child: Center(
           child: Text(
@@ -150,7 +147,7 @@ class _Day extends StatelessWidget {
               fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
               color: isSelected
                   ? Colors.white
-                  : past
+                  : !enabled
                   ? HFColors.dotInactive
                   : HFColors.ink,
             ),
