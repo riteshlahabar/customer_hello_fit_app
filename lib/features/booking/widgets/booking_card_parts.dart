@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/tokens.dart';
 import '../booking_status.dart';
 import '../data/booking_detail_models.dart';
+import '../data/booking_session_models.dart';
 
 /// `.top` — the booking reference and its status chip.
 class BookingCardTop extends StatelessWidget {
@@ -55,13 +56,19 @@ class BookingCardTop extends StatelessWidget {
 
 /// `.trainer` — the provider's photograph, name and the service on the right.
 class BookingCardTrainer extends StatelessWidget {
-  const BookingCardTrainer({super.key, required this.booking});
+  const BookingCardTrainer({
+    super.key,
+    required this.booking,
+    required this.session,
+  });
 
   final BookingSummary booking;
 
+  /// The session the card shows, whose trainer this is.
+  final BookingSessionRow? session;
+
   @override
   Widget build(BuildContext context) {
-    final session = booking.firstSession;
     final url = session?.instructorPhotoUrl;
     final placeholder = Container(
       color: HFColors.taupe,
@@ -104,8 +111,10 @@ class BookingCardTrainer extends StatelessWidget {
                   color: HFColors.ink,
                 ),
               ),
+              // The design draws the trainer's job title here; the API has no
+              // such field. Owed to the client.
               Text(
-                bookingSubtitle(booking),
+                '${booking.durationMin} minutes',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(

@@ -7,7 +7,6 @@ import 'package:flutter_test/flutter_test.dart';
 BookingSummary summary({
   String paymentStatus = 'PAID',
   List<String> sessionStatuses = const ['CONFIRMED'],
-  int durationMin = 60,
 }) {
   return BookingSummary.fromJson({
     'id': 'b1',
@@ -15,7 +14,7 @@ BookingSummary summary({
     'type': sessionStatuses.length > 1 ? 'PACKAGE' : 'SINGLE',
     'payable': 1324,
     'paymentStatus': paymentStatus,
-    'service': {'name': 'Personal Training', 'durationMin': durationMin},
+    'service': {'name': 'Personal Training', 'durationMin': 60},
     'sessions': [
       for (final (index, status) in sessionStatuses.indexed)
         {
@@ -94,21 +93,6 @@ void main() {
         expect(chip.actionLabel, isNotNull);
         expect(chip.actionDesignPage, isNotNull);
       }
-    });
-  });
-
-  group('bookingSubtitle', () {
-    test('a single session is just its duration', () {
-      expect(bookingSubtitle(summary()), '60 minutes');
-    });
-
-    test('a package names how many sessions it holds', () {
-      expect(
-        bookingSubtitle(
-          summary(sessionStatuses: ['CONFIRMED', 'CONFIRMED', 'CONFIRMED']),
-        ),
-        '60 minutes · 3 sessions',
-      );
     });
   });
 }

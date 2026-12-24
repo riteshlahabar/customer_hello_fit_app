@@ -67,10 +67,6 @@ class BookingSummary {
   final String? addressLabel;
   final String? cityName;
 
-  /// The occurrence a card leads with.
-  BookingSessionRow? get firstSession =>
-      sessions.isEmpty ? null : sessions.first;
-
   bool get isPaid => paymentStatus == 'PAID';
 }
 

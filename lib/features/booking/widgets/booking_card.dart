@@ -7,9 +7,11 @@ import '../../questionnaire/presentation/widgets/questionnaire_prompt.dart';
 import '../booking_detail_screen.dart';
 import '../booking_status.dart';
 import '../data/booking_detail_models.dart';
+import '../session_counts.dart';
 import 'booking_card_details.dart';
 import 'booking_card_parts.dart';
 import 'session_code_card.dart';
+import 'session_count_labels.dart';
 
 /// Page 27's `.card` — one booking.
 ///
@@ -25,6 +27,7 @@ class BookingCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final chip = bookingChipFor(booking);
+    final session = shownSession(booking.sessions);
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
@@ -63,7 +66,11 @@ class BookingCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     BookingCardTop(booking: booking, chip: chip),
-                    BookingCardTrainer(booking: booking),
+                    BookingCardTrainer(booking: booking, session: session),
+                    if (booking.sessions.length > 1)
+                      SessionCountLabels(
+                        counts: SessionCounts.of(booking.sessions),
+                      ),
                     // Client, 22-12-2026: highlighted until answered.
                     if (booking.afterBookingDue &&
                         chip != BookingChip.cancelled &&
@@ -78,9 +85,9 @@ class BookingCard extends StatelessWidget {
                         ),
                       ),
                     // Client, 27-11-2026: the code has to be readable
-                    // without opening the booking.
-                    SessionCodeCard(sessions: booking.sessions, compact: true),
-                    BookingCardDetails(session: booking.firstSession),
+                    // without opening the booking. The shown session's own.
+                    SessionCodeCard(sessions: [?session], compact: true),
+                    BookingCardDetails(session: session),
                     _Bottom(booking: booking, chip: chip),
                   ],
                 ),
