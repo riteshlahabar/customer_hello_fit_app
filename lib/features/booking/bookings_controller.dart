@@ -62,12 +62,18 @@ final bookingCountProvider = Provider.family<int?, BookingFilter>(
   (ref, filter) => ref.watch(bookingsProvider(filter)).value?.length,
 );
 
-/// Pull-to-refresh: the three counted buckets and the tab on screen.
-Future<void> refreshBookings(WidgetRef ref) async {
+/// Marks every loaded bucket out of date. The cards stay on screen while the
+/// new rows come in, so an OTP that has moved on is replaced in place.
+void expireBookings(WidgetRef ref) {
   for (final filter in BookingFilter.values) {
     ref.invalidate(bookingsProvider(filter));
   }
   ref.invalidate(bookingsProvider(null));
+}
+
+/// Pull-to-refresh: the three counted buckets and the tab on screen.
+Future<void> refreshBookings(WidgetRef ref) async {
+  expireBookings(ref);
 
   await ref.read(bookingsProvider(ref.read(bookingsFilterProvider)).future);
 }

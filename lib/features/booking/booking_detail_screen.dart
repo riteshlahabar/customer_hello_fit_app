@@ -6,8 +6,11 @@ import '../../core/network/api_result.dart';
 import '../../core/providers.dart';
 import '../../core/theme/tokens.dart';
 import '../questionnaire/presentation/widgets/questionnaire_prompt.dart';
+import 'bookings_controller.dart';
 import 'data/booking_detail_models.dart';
+import 'widgets/booking_detail_failed.dart';
 import 'widgets/booking_detail_parts.dart';
+import 'widgets/refresh_on_return.dart';
 import 'widgets/session_code_card.dart';
 
 /// `GET /app/customer/bookings/:id`, for one booking.
@@ -33,7 +36,7 @@ final bookingDetailProvider = FutureProvider.family<BookingDetail, String>((
 /// customer-side reschedule (page 30) is out of scope, and Cancel Booking is
 /// page 31, which is unbuilt. A bar with one dead button and one impossible
 /// one is worse than the sessions it would cover.
-class BookingDetailScreen extends ConsumerWidget {
+class BookingDetailScreen extends ConsumerStatefulWidget {
   const BookingDetailScreen({super.key, required this.bookingId});
 
   final String bookingId;
@@ -46,8 +49,31 @@ class BookingDetailScreen extends ConsumerWidget {
       );
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final detail = ref.watch(bookingDetailProvider(bookingId));
+  ConsumerState<BookingDetailScreen> createState() =>
+      _BookingDetailScreenState();
+}
+
+class _BookingDetailScreenState extends ConsumerState<BookingDetailScreen> {
+  @override
+  void initState() {
+    super.initState();
+    // A booking opened before is still in memory, with the OTP it had then.
+    final seen = ref.read(bookingDetailProvider(widget.bookingId)).hasValue;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (seen) ref.invalidate(bookingDetailProvider(widget.bookingId));
+      expireBookings(ref);
+    });
+  }
+
+  Future<void> _refresh() {
+    expireBookings(ref);
+    return ref.refresh(bookingDetailProvider(widget.bookingId).future);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final detail = ref.watch(bookingDetailProvider(widget.bookingId));
 
     return Scaffold(
       backgroundColor: HFColors.ivory,
@@ -66,18 +92,22 @@ class BookingDetailScreen extends ConsumerWidget {
           ),
         ),
       ),
-      body: RefreshIndicator(
-        color: HFColors.primary,
-        onRefresh: () => ref.refresh(bookingDetailProvider(bookingId).future),
-        child: switch (detail) {
-          AsyncData(:final value) => _Body(detail: value),
-          AsyncError(:final error) => _Failed(
-            message: error.toString().replaceFirst('Exception: ', ''),
-          ),
-          _ => const Center(
-            child: CircularProgressIndicator(color: HFColors.primary),
-          ),
-        },
+      body: RefreshOnReturn(
+        onReturn: () => ref.invalidate(bookingDetailProvider(widget.bookingId)),
+        child: RefreshIndicator(
+          color: HFColors.primary,
+          onRefresh: _refresh,
+          child: switch (detail) {
+            // Value first: a refresh that fails offline keeps the OTPs up.
+            AsyncValue(:final value?) => _Body(detail: value),
+            AsyncValue(:final error?) => BookingDetailFailed(
+              message: error.toString().replaceFirst('Exception: ', ''),
+            ),
+            _ => const Center(
+              child: CircularProgressIndicator(color: HFColors.primary),
+            ),
+          },
+        ),
       ),
     );
   }
@@ -137,42 +167,6 @@ class _Body extends StatelessWidget {
           BookingNote(icon: Icons.info_outline, text: reason),
         ],
         BookingMoneyBlock(detail: detail),
-      ],
-    );
-  }
-}
-
-class _Failed extends StatelessWidget {
-  const _Failed({required this.message});
-
-  final String message;
-
-  @override
-  Widget build(BuildContext context) {
-    return ListView(
-      physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(28, 70, 28, 28),
-      children: [
-        Text(
-          message,
-          textAlign: TextAlign.center,
-          style: const TextStyle(
-            fontFamily: HFFonts.body,
-            fontSize: 11,
-            height: 1.7,
-            color: HFColors.muted,
-          ),
-        ),
-        const SizedBox(height: HFSpacing.sm),
-        const Text(
-          'Pull down to try again.',
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            fontFamily: HFFonts.body,
-            fontSize: 10,
-            color: HFColors.softMuted,
-          ),
-        ),
       ],
     );
   }

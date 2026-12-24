@@ -8,6 +8,7 @@ import 'widgets/bookings_counts.dart';
 import 'widgets/bookings_header.dart';
 import 'widgets/bookings_list.dart';
 import 'widgets/bookings_tabs.dart';
+import 'widgets/refresh_on_return.dart';
 
 /// Page 27, My Bookings — the Bookings tab.
 ///
@@ -32,22 +33,25 @@ class BookingsScreen extends ConsumerWidget {
     // cards, and the list pads past it so the last card stays readable.
     return Stack(
       children: [
-        RefreshIndicator(
-          color: HFColors.primary,
-          onRefresh: () => refreshBookings(ref),
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(
-              20,
-              0,
-              20,
-              HFSpacing.lg + BookSessionButton.reservedHeight,
+        RefreshOnReturn(
+          onReturn: () => expireBookings(ref),
+          child: RefreshIndicator(
+            color: HFColors.primary,
+            onRefresh: () => refreshBookings(ref),
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(
+                20,
+                0,
+                20,
+                HFSpacing.lg + BookSessionButton.reservedHeight,
+              ),
+              children: const [
+                BookingsHeader(),
+                BookingsTabs(),
+                BookingsCounts(),
+                BookingsList(),
+              ],
             ),
-            children: const [
-              BookingsHeader(),
-              BookingsTabs(),
-              BookingsCounts(),
-              BookingsList(),
-            ],
           ),
         ),
         const Positioned(right: 20, bottom: 16, child: BookSessionButton()),
