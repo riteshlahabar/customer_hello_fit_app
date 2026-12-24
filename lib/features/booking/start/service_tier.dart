@@ -1,9 +1,10 @@
 import '../../questionnaire/data/question_models.dart';
 
 /// A service's tier, read from its name — services carry no tier field, and
-/// the admin names them `Category – Basic / Standard / Premium / Elite
-/// Trainer`. Keys are the trainer `experienceOption` values a question's
-/// `allowedExperienceOptions` holds (`experience-tiers.ts` on the server).
+/// the admin may name one (`Category – Basic / Standard / Premium / Elite
+/// Trainer`) or not (`Yoga – Single`). Keys are the trainer
+/// `experienceOption` values a question's `allowedExperienceOptions` holds
+/// (`experience-tiers.ts` on the server).
 const _tierWord = {
   'PT_UPTO_2Y': 'basic',
   'PT_2Y_PLUS': 'standard',
@@ -26,13 +27,16 @@ Set<String>? allowedTiers(List<Question> questions, List<String> restrictIds) {
   return allowed;
 }
 
-/// Whether [serviceName] names one of the [allowed] tiers. A service whose
-/// name carries no tier word (e.g. "Group Yoga") is not tiered, so a
-/// restricting answer hides it.
+/// Whether [serviceName] fits the [allowed] tiers. A name with no tier word
+/// (e.g. "Yoga – Single") is not tiered, so it always does — its trainers
+/// decide, in `categoryServicesProvider`.
 bool serviceInTiers(String serviceName, Set<String> allowed) {
   final name = serviceName.toLowerCase();
+  bool names(String word) => RegExp('\\b$word\\b').hasMatch(name);
+
+  if (!_tierWord.values.any(names)) return true;
   return allowed.any((key) {
     final word = _tierWord[key];
-    return word != null && RegExp('\\b$word\\b').hasMatch(name);
+    return word != null && names(word);
   });
 }

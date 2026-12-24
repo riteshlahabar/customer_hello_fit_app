@@ -12,8 +12,9 @@ import 'start_providers.dart';
 /// (client, 11-12-2026): category -> questions -> services -> package ->
 /// trainer.
 ///
-/// Services carry no tier, so "filtered by the answers" means: a service is
-/// shown only if at least one trainer the answers allow offers it — the same
+/// "Filtered by the answers" means: a service named after a tier needs that
+/// tier allowed ([serviceInTiers]), and every service, tiered or not, needs at
+/// least one trainer the answers allow to offer it — the same
 /// `GET /providers?serviceId=&questionIds=` the trainer list then runs, so a
 /// shown service never leads to an empty trainer list.
 ///
@@ -31,19 +32,19 @@ final categoryServicesProvider =
           .toList();
       if (key.questionIds.isEmpty) return inCategory;
 
-      // Only the tiers the "Yes" answers allow (client, 11-12-2026): Premium
-      // and Elite services, not every service a Premium trainer offers.
+      // Of the services named after a tier, only the tiers the "Yes" answers
+      // allow (client, 11-12-2026). One with no tier in its name stays.
       final questions = await ref.watch(
         questionsProvider(QuestionStage.beforeTrainer).future,
       );
       final tiers = allowedTiers(questions, key.questionIds.split(','));
-      final tiered = tiers == null
+      final fitting = tiers == null
           ? inCategory
           : inCategory.where((s) => serviceInTiers(s.name, tiers)).toList();
 
       final repo = ref.watch(providerRepositoryProvider);
       final kept = await Future.wait(
-        tiered.map((service) async {
+        fitting.map((service) async {
           final result = await repo.search(
             serviceId: service.id,
             questionIds: key.questionIds,
