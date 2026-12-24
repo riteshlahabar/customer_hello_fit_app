@@ -25,13 +25,15 @@ class BookingFlowFailed implements Exception {
 ///
 /// Null while the draft has no day or address yet, so page 19 can draw its
 /// calendar before anything is picked.
-final bookingSlotsProvider = FutureProvider.autoDispose<SlotDay>((ref) async {
+final bookingSlotsProvider = FutureProvider.autoDispose<List<SessionSlot>>((
+  ref,
+) async {
   final draft = ref.watch(bookingDraftProvider);
   final date = draft?.date;
   final address = draft?.address;
 
   if (draft == null || date == null || address == null) {
-    return const SlotDay(slots: []);
+    return const [];
   }
 
   final result = await ref
@@ -41,33 +43,50 @@ final bookingSlotsProvider = FutureProvider.autoDispose<SlotDay>((ref) async {
         date: date,
         addressId: address.id,
         instructorId: draft.instructorId,
+        packageId: draft.packageId,
       );
 
   return switch (result) {
-    ApiSuccess(:final data, :final message) => SlotDay(
-      slots: data,
-      trainerUnpublished:
-          draft.instructorId != null &&
-          data.isEmpty &&
-          (message ?? '').contains(_unpublishedMarker),
-    ),
+    ApiSuccess(:final data) => data,
     ApiFailure(:final message) => throw BookingFlowFailed(message),
   };
 });
 
-/// The server's empty-grid message for a trainer with no saved range at all
-/// (`booking.controller.ts` `emptyGridMessage`) — the envelope carries no
-/// flag for it.
-const _unpublishedMarker = 'not published their availability';
+/// Page 19's selectable days — `GET /app/customer/slots/dates`.
+///
+/// A day outside this set is greyed out (client, 15-12-2026): the trainer has
+/// no availability for it, or for a later session of the package. Selecting
+/// only what the request needs keeps a tap on a day from asking again.
+final bookingOpenDatesProvider = FutureProvider.autoDispose<Set<DateTime>>((
+  ref,
+) async {
+  final ask = ref.watch(
+    bookingDraftProvider.select(
+      (draft) => (
+        serviceId: draft?.serviceId,
+        packageId: draft?.packageId,
+        instructorId: draft?.instructorId,
+        addressId: draft?.address?.id,
+      ),
+    ),
+  );
+  final (:serviceId, :packageId, :instructorId, :addressId) = ask;
+  if (serviceId == null || addressId == null) return const {};
 
-/// One day's grid, and whether the chosen trainer has set up no slots at all
-/// — then every date is disabled (client, 11-12-2026).
-class SlotDay {
-  const SlotDay({required this.slots, this.trainerUnpublished = false});
+  final result = await ref
+      .watch(bookingRepositoryProvider)
+      .openDates(
+        serviceId: serviceId,
+        addressId: addressId,
+        instructorId: instructorId,
+        packageId: packageId,
+      );
 
-  final List<SessionSlot> slots;
-  final bool trainerUnpublished;
-}
+  return switch (result) {
+    ApiSuccess(:final data) => data,
+    ApiFailure(:final message) => throw BookingFlowFailed(message),
+  };
+});
 
 /// Page 20's price block — `POST /app/customer/bookings/quote`, which creates
 /// nothing.
