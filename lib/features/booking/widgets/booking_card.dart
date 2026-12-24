@@ -66,6 +66,7 @@ class BookingCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     BookingCardTop(booking: booking, chip: chip),
+                    BookingCardCourse(name: booking.serviceName),
                     BookingCardTrainer(booking: booking, session: session),
                     if (booking.sessions.length > 1)
                       SessionCountLabels(

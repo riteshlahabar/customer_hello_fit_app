@@ -54,7 +54,33 @@ class BookingCardTop extends StatelessWidget {
   }
 }
 
-/// `.trainer` — the provider's photograph, name and the service on the right.
+/// The course, over the trainer who gives it (client, 24-12-2026).
+class BookingCardCourse extends StatelessWidget {
+  const BookingCardCourse({super.key, required this.name});
+
+  final String name;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Text(
+        name,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        style: const TextStyle(
+          fontFamily: HFFonts.body,
+          fontSize: 13,
+          height: 1.3,
+          fontWeight: FontWeight.w700,
+          color: HFColors.ink,
+        ),
+      ),
+    );
+  }
+}
+
+/// `.trainer` — the provider's photograph, name and the session's length.
 class BookingCardTrainer extends StatelessWidget {
   const BookingCardTrainer({
     super.key,
@@ -124,22 +150,6 @@ class BookingCardTrainer extends StatelessWidget {
                 ),
               ),
             ],
-          ),
-        ),
-        const SizedBox(width: HFSpacing.sm),
-        SizedBox(
-          width: 74,
-          child: Text(
-            booking.serviceName,
-            textAlign: TextAlign.right,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              fontFamily: HFFonts.body,
-              fontSize: 9,
-              height: 1.3,
-              color: HFColors.muted,
-            ),
           ),
         ),
       ],
