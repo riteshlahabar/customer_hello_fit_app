@@ -109,16 +109,21 @@ class _State extends ConsumerState<BookingLocationScreen> {
             controller: _search,
             onChanged: (value) => setState(() => _query = value.trim()),
           ),
+          // `hasError` first, as page 19: it is true from the first failure,
+          // while Riverpod still tries again behind the message.
           switch (addresses) {
+            _ when addresses.hasError => FlowFailed(
+              message: addresses.error.toString().replaceFirst(
+                'Exception: ',
+                '',
+              ),
+              onRetry: () => ref.invalidate(customerAddressesProvider),
+            ),
             AsyncData(:final value) when value.isEmpty =>
               const NoAddressPanel(),
             AsyncData(:final value) => AddressOptionList(
               addresses: _visible(value),
               selectedId: draft?.address?.id,
-            ),
-            AsyncError(:final error) => FlowFailed(
-              message: error.toString().replaceFirst('Exception: ', ''),
-              onRetry: () => ref.invalidate(customerAddressesProvider),
             ),
             _ => const Padding(
               padding: EdgeInsets.only(top: 40),

@@ -12,17 +12,18 @@ import 'widgets/trainer_reviews_block.dart';
 import 'widgets/trainer_services_block.dart';
 
 /// `GET /providers/:id`. Public, so it answers before sign-in.
-final trainerProfileProvider = FutureProvider.family<ProviderDetail, String>((
-  ref,
-  id,
-) async {
-  final result = await ref.watch(providerRepositoryProvider).provider(id);
+///
+/// Read afresh each time the profile opens, so a rate the admin changed is
+/// seen. The page holds it while a booking started from it is on top.
+final trainerProfileProvider = FutureProvider.autoDispose
+    .family<ProviderDetail, String>((ref, id) async {
+      final result = await ref.watch(providerRepositoryProvider).provider(id);
 
-  return switch (result) {
-    ApiSuccess(:final data) => data,
-    ApiFailure(:final message) => throw Exception(message),
-  };
-});
+      return switch (result) {
+        ApiSuccess(:final data) => data,
+        ApiFailure(:final message) => throw Exception(message),
+      };
+    });
 
 /// `GET /instructors/:id/reviews` — page 16, drawn inside page 15.
 ///

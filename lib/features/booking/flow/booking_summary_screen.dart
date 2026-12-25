@@ -44,6 +44,10 @@ class _State extends ConsumerState<BookingSummaryScreen> {
 
     if (draft == null) return const SizedBox.shrink();
 
+    // A quote being read again, or one that failed, still carries the total
+    // from before the change. Nothing is sent on that one.
+    final priced = quote.hasValue && !quote.isLoading && !quote.hasError;
+
     return Scaffold(
       backgroundColor: HFColors.ivory,
       appBar: flowAppBar('BOOKING SUMMARY'),
@@ -57,7 +61,7 @@ class _State extends ConsumerState<BookingSummaryScreen> {
           child: CircularProgressIndicator(color: HFColors.primary),
         ),
       },
-      bottomNavigationBar: quote.hasValue
+      bottomNavigationBar: priced
           ? _Footer(
               payable: quote.requireValue.payable,
               busy: _busy,

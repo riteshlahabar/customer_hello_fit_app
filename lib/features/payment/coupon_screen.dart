@@ -6,6 +6,7 @@ import '../../core/providers.dart';
 import '../../core/theme/tokens.dart';
 import '../booking/flow/booking_draft.dart';
 import '../booking/flow/booking_flow_providers.dart';
+import '../booking/flow/widgets/flow_failed.dart';
 import '../booking/flow/widgets/flow_parts.dart';
 import '../booking/flow/widgets/price_details.dart';
 import 'widgets/coupon_entry.dart';
@@ -112,9 +113,9 @@ class _State extends ConsumerState<CouponScreen> {
           const FlowSectionHead('Price Summary'),
           switch (quote) {
             AsyncData(:final value) => PriceDetails(quote: value),
-            AsyncError(:final error) => FlowNote(
-              text: '$error',
-              icon: Icons.error_outline,
+            AsyncError(:final error) => FlowFailed(
+              message: error.toString().replaceFirst('Exception: ', ''),
+              onRetry: () => ref.invalidate(bookingQuoteProvider),
             ),
             _ => const Padding(
               padding: EdgeInsets.symmetric(vertical: 24),

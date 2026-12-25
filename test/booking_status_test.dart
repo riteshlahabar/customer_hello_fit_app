@@ -87,11 +87,19 @@ void main() {
       );
     });
 
-    test('only the cancelled chip drops the second action', () {
-      expect(BookingChip.cancelled.actionLabel, isNull);
-      for (final chip in BookingChip.values.where((c) => c != BookingChip.cancelled)) {
-        expect(chip.actionLabel, isNotNull);
-        expect(chip.actionDesignPage, isNotNull);
+    test('only a pending and a completed booking have a second action', () {
+      // Confirmed lost its "View" on 28-11-2026, until page 32 is built.
+      expect(
+        {for (final chip in BookingChip.values) chip: chip.actionLabel},
+        {
+          BookingChip.confirmed: null,
+          BookingChip.pending: 'Pay Now',
+          BookingChip.completed: 'Review',
+          BookingChip.cancelled: null,
+        },
+      );
+      for (final chip in BookingChip.values) {
+        expect(chip.actionDesignPage == null, chip.actionLabel == null);
       }
     });
   });

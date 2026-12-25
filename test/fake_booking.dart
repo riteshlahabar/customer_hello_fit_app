@@ -14,6 +14,18 @@ class FakeBooking implements BookingRepository {
   bool slotsDown = false;
   bool datesDown = false;
   bool quoteDown = false;
+  double payable = 1180;
+
+  /// While set, the price answers only once this completes.
+  Future<void>? quoteWait;
+
+  Future<ApiResult<BookingQuote>> _quote() async {
+    if (quoteWait case final wait?) await wait;
+    return _answer(
+      quoteDown,
+      BookingQuote.fromJson({'unitPrice': 1000, 'payable': payable}),
+    );
+  }
 
   Future<ApiResult<T>> _answer<T>(bool down, T data) => Future.value(
     down
@@ -33,10 +45,7 @@ class FakeBooking implements BookingRepository {
       ),
     ]),
     #openDates => _answer<Set<DateTime>>(datesDown, {day}),
-    #quote => _answer<BookingQuote>(
-      quoteDown,
-      BookingQuote.fromJson(const {'unitPrice': 1000, 'payable': 1180}),
-    ),
+    #quote => _quote(),
     _ => super.noSuchMethod(call),
   };
 }

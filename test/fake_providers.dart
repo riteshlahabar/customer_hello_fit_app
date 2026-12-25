@@ -4,12 +4,28 @@ import 'package:customer_app/features/providers/data/provider_repository.dart';
 
 import 'fake_catalog.dart';
 
-/// `GET /providers` as `BE` answers it, with a switch for no network and a
-/// count of the reads.
+/// `GET /providers` and `GET /providers/:id` as `BE` answers them, with a
+/// switch for no network and a count of the reads of each.
 class FakeProviders implements ProviderRepository {
   bool offline = false;
   List<String> trainerNames = ['Asha Rao'];
   int reads = 0;
+  int rate = 500;
+  int profileReads = 0;
+
+  @override
+  Future<ApiResult<ProviderDetail>> provider(String id) async {
+    profileReads++;
+    return ApiSuccess(
+      ProviderDetail.fromJson({
+        'id': id,
+        'name': 'Asha Rao',
+        'services': [
+          {'id': 's', 'name': 'Hatha Yoga', 'price': rate},
+        ],
+      }),
+    );
+  }
 
   @override
   dynamic noSuchMethod(Invocation call) {

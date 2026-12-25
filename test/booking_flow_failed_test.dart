@@ -1,9 +1,12 @@
+import 'package:customer_app/core/network/api_result.dart';
 import 'package:customer_app/core/providers.dart';
 import 'package:customer_app/core/theme/app_theme.dart';
 import 'package:customer_app/features/booking/flow/booking_date_screen.dart';
 import 'package:customer_app/features/booking/flow/booking_draft.dart';
+import 'package:customer_app/features/booking/flow/booking_location_screen.dart';
 import 'package:customer_app/features/booking/flow/booking_summary_screen.dart';
 import 'package:customer_app/features/booking/flow/widgets/flow_failed.dart';
+import 'package:customer_app/features/booking/flow/widgets/location_parts.dart';
 import 'package:customer_app/features/booking/flow/widgets/slot_grid.dart';
 import 'package:customer_app/features/booking/flow/widgets/summary_body.dart';
 import 'package:customer_app/features/booking/start/trainer_pick_screen.dart';
@@ -12,6 +15,8 @@ import 'package:customer_app/features/booking/start/widgets/package_option.dart'
 import 'package:customer_app/features/booking/start/widgets/trainer_choice_tile.dart';
 import 'package:customer_app/features/catalog/data/catalog_models.dart';
 import 'package:customer_app/features/catalog/data/package_models.dart';
+import 'package:customer_app/features/profile/data/profile_models.dart';
+import 'package:customer_app/features/profile/data/profile_repository.dart';
 import 'package:customer_app/features/providers/data/provider_models.dart';
 import 'package:customer_app/features/providers/widgets/trainer_service_packages.dart';
 import 'package:flutter/material.dart';
@@ -29,11 +34,13 @@ void main() {
   late FakeCatalog catalog;
   late FakeProviders providers;
   late FakeBooking booking;
+  late _Addresses addresses;
 
   setUp(() {
     catalog = FakeCatalog();
     providers = FakeProviders();
     booking = FakeBooking();
+    addresses = _Addresses();
   });
 
   final service = ServiceSummary.fromJson(const {'id': 's', 'name': 'Yoga'});
@@ -74,6 +81,11 @@ void main() {
       down: (down) => providers.offline = down,
       ok: TrainerChoiceTile,
     ),
+    'the address list': (
+      screen: const BookingLocationScreen(),
+      down: (down) => addresses.down = down,
+      ok: AddressOptionList,
+    ),
     'the open days': (
       screen: const BookingDateScreen(),
       down: (down) => booking.datesDown = down,
@@ -105,6 +117,7 @@ void main() {
           catalogRepositoryProvider.overrideWithValue(catalog),
           providerRepositoryProvider.overrideWithValue(providers),
           bookingRepositoryProvider.overrideWithValue(booking),
+          profileRepositoryProvider.overrideWithValue(addresses),
         ],
       );
       addTearDown(container.dispose);
@@ -130,4 +143,17 @@ void main() {
       expect(find.byType(read.ok), findsOneWidget);
     });
   }
+}
+
+/// `GET /addresses` with one saved address, and a switch for no network.
+class _Addresses implements ProfileRepository {
+  bool down = false;
+
+  @override
+  Future<ApiResult<List<Address>>> addresses() async => down
+      ? const ApiFailure(code: 'NETWORK', message: FakeCatalog.down)
+      : ApiSuccess([fakeDraft().address!]);
+
+  @override
+  dynamic noSuchMethod(Invocation call) => super.noSuchMethod(call);
 }
