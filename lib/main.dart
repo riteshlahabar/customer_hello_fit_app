@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app/customer_shell.dart';
+import 'app/session_scope.dart';
 import 'app/shells.dart';
 import 'core/push/push_binder.dart';
 import 'core/theme/app_theme.dart';
@@ -25,7 +26,7 @@ Future<void> main() async {
     debugPrint('Firebase did not start — push is off this run: $error');
   }
 
-  runApp(const ProviderScope(child: HelloFitApp()));
+  runApp(const SessionScope(child: HelloFitApp()));
 }
 
 class HelloFitApp extends StatelessWidget {

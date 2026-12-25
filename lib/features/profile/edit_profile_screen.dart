@@ -123,6 +123,7 @@ class _State extends ConsumerState<EditProfileScreen> {
     if (saved case ApiSuccess(:final data)) {
       ref.read(customerProfileProvider.notifier).set(data);
     }
+    ref.invalidate(customerAddressesProvider);
     ref.invalidate(defaultLocationLabelProvider);
     Navigator.of(context).pop();
   }

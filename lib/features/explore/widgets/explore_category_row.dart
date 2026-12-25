@@ -2,15 +2,15 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/tokens.dart';
 import '../../catalog/data/catalog_models.dart';
+import 'category_glyph.dart';
 
 /// One category row of `HelloFit_Explore_Services_Row_Design_v2.html`
 /// (client, 11-12-2026): accent bar, tinted icon tile, name over
 /// description, chevron. The design's "NN services" pill was dropped
 /// (client, 11-12-2026).
 ///
-/// The icon tile shows the admin's `icon` text when set, else the name's
-/// first letter — the design's emoji were per-name and hard-coded, and a
-/// renamed category must not lose its icon.
+/// The icon tile is [CategoryGlyph] — the design's emoji were per-name and
+/// hard-coded, and a renamed category must not lose its icon.
 class ExploreCategoryRow extends StatelessWidget {
   const ExploreCategoryRow({
     super.key,
@@ -43,12 +43,6 @@ class ExploreCategoryRow extends StatelessWidget {
   static const _muted = Color(0xFF8D8379);
   static const _chevronFill = Color(0xFFFAF4ED);
   static const _chevronInk = Color(0xFF9B8D80);
-
-  String get _glyph {
-    final icon = category.icon?.trim() ?? '';
-    if (icon.isNotEmpty) return icon;
-    return category.name.isEmpty ? '?' : category.name[0].toUpperCase();
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -97,15 +91,7 @@ class ExploreCategoryRow extends StatelessWidget {
                         color: tint,
                         borderRadius: BorderRadius.circular(13),
                       ),
-                      child: Text(
-                        _glyph,
-                        style: TextStyle(
-                          fontFamily: HFFonts.body,
-                          fontSize: 18,
-                          fontWeight: FontWeight.w700,
-                          color: accent,
-                        ),
-                      ),
+                      child: CategoryGlyph(category: category, color: accent),
                     ),
                     const SizedBox(width: 12),
                     Expanded(

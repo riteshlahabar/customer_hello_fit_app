@@ -9,16 +9,24 @@ import 'data/auth_repository.dart';
 
 export 'auth_state.dart';
 
+/// How the session before this one ended, or null on a fresh launch. Set by
+/// `SessionScope`; the new session then opens signed out, with no splash.
+final endedSessionProvider = Provider<AuthSignedOut?>((ref) => null);
+
 class AuthController extends Notifier<AuthState> {
   @override
   AuthState build() {
     // The server refusing the refresh token lands here. Nothing else does —
     // see `auth_restore.dart` for why.
     ref.read(apiClientProvider).onSessionExpired = () {
+      if (!ref.mounted) return;
       state = const AuthSignedOut(
         reason: 'Your session has ended. Please sign in again.',
       );
     };
+
+    final ended = ref.read(endedSessionProvider);
+    if (ended != null) return ended;
 
     Future.microtask(_restore);
     return const AuthLoading();
@@ -45,6 +53,7 @@ class AuthController extends Notifier<AuthState> {
     // back: null means the check could not be made, and a connection fault
     // must never cost a signed-in customer another OTP.
     final corrected = await _restorer.reconcile(user);
+    if (!ref.mounted) return;
 
     if (corrected != null && state is! AuthSignedOut) state = corrected;
   }
