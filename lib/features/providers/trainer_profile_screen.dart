@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/network/api_result.dart';
+import '../../core/network/no_auto_retry.dart';
 import '../../core/providers.dart';
 import '../../core/theme/tokens.dart';
 import '../favourites/saved_trainers_controller.dart';
@@ -23,7 +24,7 @@ final trainerProfileProvider = FutureProvider.autoDispose
         ApiSuccess(:final data) => data,
         ApiFailure(:final message) => throw Exception(message),
       };
-    });
+    }, retry: noAutoRetry);
 
 /// `GET /instructors/:id/reviews` — page 16, drawn inside page 15.
 ///
@@ -100,7 +101,10 @@ class TrainerProfileScreen extends ConsumerWidget {
         onRefresh: () async {
           ref.invalidate(trainerProfileProvider(providerId));
           ref.invalidate(trainerReviewsProvider(providerId));
-          await ref.read(trainerProfileProvider(providerId).future);
+          // The page shows its own failure; the pull only has to end.
+          try {
+            await ref.read(trainerProfileProvider(providerId).future);
+          } catch (_) {}
         },
         child: switch (profile) {
           AsyncData(:final value) => ListView(

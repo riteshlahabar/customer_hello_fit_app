@@ -99,6 +99,34 @@ void main() {
     expect(providers.profileReads, 1);
   });
 
+  testWidgets('a failed read shows at once, and a pull recovers', (
+    tester,
+  ) async {
+    await start(tester);
+    await back(tester);
+    providers.offline = true;
+    await openProfile(tester);
+    expect(find.text(FakeCatalog.down), findsOneWidget);
+    expect(providers.profileReads, 2);
+
+    Future<void> pull() async {
+      await tester.fling(
+        find.text('Pull down to try again.'),
+        const Offset(0, 400),
+        1000,
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await pull();
+    expect(tester.takeException(), isNull);
+    expect(find.text(FakeCatalog.down), findsOneWidget);
+
+    providers.offline = false;
+    await pull();
+    expect(find.text('Hatha Yoga'), findsOneWidget);
+  });
+
   testWidgets('pulled down, the open profile is read again', (tester) async {
     await start(tester);
     providers.rate = 650;

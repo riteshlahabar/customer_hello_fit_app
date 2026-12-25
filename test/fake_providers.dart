@@ -16,6 +16,9 @@ class FakeProviders implements ProviderRepository {
   @override
   Future<ApiResult<ProviderDetail>> provider(String id) async {
     profileReads++;
+    if (offline) {
+      return const ApiFailure(code: 'NETWORK', message: FakeCatalog.down);
+    }
     return ApiSuccess(
       ProviderDetail.fromJson({
         'id': id,
