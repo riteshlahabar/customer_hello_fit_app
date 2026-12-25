@@ -174,4 +174,11 @@ class BookingDetail {
   /// Whether the AFTER_BOOKING questionnaire is in. Null until `BE` sends the
   /// flag — the name is the app's proposal, not yet on the contract.
   final bool? afterBookingAnswered;
+
+  /// The customer's money came in, even if some or all went back since.
+  bool get moneyTaken => const {
+    'PAID',
+    'PARTIALLY_REFUNDED',
+    'REFUNDED',
+  }.contains(paymentStatus);
 }

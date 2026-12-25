@@ -35,8 +35,8 @@ class SummaryBody extends ConsumerWidget {
         const HFPageTitle(
           eyebrow: 'ALMOST THERE',
           sub:
-              'Check the session before you send the request. Your trainer '
-              'accepts or declines it, and you pay after that.',
+              'Check the session before you send the request. Payment comes '
+              'next, then your trainer accepts or declines it.',
         ),
         if (draft.instructorName case final name?)
           SummaryCard(
@@ -116,7 +116,8 @@ class SummaryBody extends ConsumerWidget {
             SizedBox(width: 7),
             Expanded(
               child: Text(
-                'No money is taken yet. You pay once the trainer accepts.',
+                'No money is taken yet. Payment comes next, then your trainer '
+                'confirms the slot.',
                 style: TextStyle(
                   fontFamily: HFFonts.body,
                   fontSize: 9,

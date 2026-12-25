@@ -10,6 +10,7 @@ import 'bookings_controller.dart';
 import 'data/booking_detail_models.dart';
 import 'widgets/booking_detail_failed.dart';
 import 'widgets/booking_detail_parts.dart';
+import 'widgets/booking_money_block.dart';
 import 'widgets/refresh_on_return.dart';
 import 'widgets/session_code_card.dart';
 
