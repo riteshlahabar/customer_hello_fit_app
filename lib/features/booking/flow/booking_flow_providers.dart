@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_result.dart';
+import '../../../core/network/no_auto_retry.dart';
 import '../../../core/providers.dart';
 import '../data/booking_models.dart';
 import 'booking_draft.dart';
@@ -50,13 +51,16 @@ final bookingSlotsProvider = FutureProvider.autoDispose<List<SessionSlot>>((
     ApiSuccess(:final data) => data,
     ApiFailure(:final message) => throw BookingFlowFailed(message),
   };
-});
+}, retry: noAutoRetry);
 
 /// Page 19's selectable days — `GET /app/customer/slots/dates`.
 ///
 /// A day outside this set is greyed out (client, 15-12-2026): the trainer has
 /// no availability for it, or for a later session of the package. Selecting
 /// only what the request needs keeps a tap on a day from asking again.
+///
+/// No `noAutoRetry`: page 19 asks `hasError`, which is true from the first
+/// failure, so its message is up while Riverpod tries again behind it.
 final bookingOpenDatesProvider = FutureProvider.autoDispose<Set<DateTime>>((
   ref,
 ) async {
@@ -118,4 +122,4 @@ final bookingQuoteProvider = FutureProvider.autoDispose<BookingQuote>((
     ApiSuccess(:final data) => data,
     ApiFailure(:final message) => throw BookingFlowFailed(message),
   };
-});
+}, retry: noAutoRetry);

@@ -4,7 +4,8 @@ import 'package:customer_app/features/catalog/data/catalog_repository.dart';
 import 'package:customer_app/features/catalog/data/package_models.dart';
 
 /// The catalogue as `BE` answers it, with a switch for no network. Counts the
-/// `GET /services` calls, so a test can tell a fresh read from a held one.
+/// `GET /services` and `GET /packages` calls, so a test can tell a fresh read
+/// from a held one.
 class FakeCatalog implements CatalogRepository {
   static const down = 'Could not reach HelloFit.';
 
@@ -12,6 +13,9 @@ class FakeCatalog implements CatalogRepository {
   List<String> categoryNames = ['Yoga'];
   List<String> serviceNames = ['Hatha Yoga'];
   int serviceReads = 0;
+  bool packagesDown = false;
+  String packageName = 'Starter';
+  int packageReads = 0;
 
   ApiResult<T> _answer<T>(T data) => offline
       ? const ApiFailure(code: 'NETWORK', message: down)
@@ -46,15 +50,18 @@ class FakeCatalog implements CatalogRepository {
   }
 
   @override
-  Future<ApiResult<List<ServicePackage>>> packages({String? serviceId}) async =>
-      _answer([
-        ServicePackage.fromJson(const {
-          'id': 'pack-1',
-          'name': 'Starter',
-          'sessionCount': 1,
-          'price': 500,
-        }),
-      ]);
+  Future<ApiResult<List<ServicePackage>>> packages({String? serviceId}) async {
+    packageReads++;
+    if (packagesDown) return const ApiFailure(code: 'NETWORK', message: down);
+    return _answer([
+      ServicePackage.fromJson({
+        'id': 'pack-1',
+        'name': packageName,
+        'sessionCount': 1,
+        'price': 500,
+      }),
+    ]);
+  }
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_result.dart';
+import '../../../core/network/no_auto_retry.dart';
 import '../../../core/providers.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/hf_page_title.dart';
@@ -155,11 +156,14 @@ class TrainerPickScreen extends ConsumerWidget {
 ///
 /// A record family, not a bare string, so a later filter (city, rating) can
 /// join the key without changing every call site.
-final serviceTrainersProvider =
-    FutureProvider.family<
-      List<ProviderSummary>,
-      ({String serviceId, String questionIds})
-    >((ref, key) async {
+///
+/// Read afresh for each booking, so a trainer just approved is seen. The start
+/// screen holds it, so a step back to the packages does not read it again.
+final serviceTrainersProvider = FutureProvider.autoDispose
+    .family<List<ProviderSummary>, ({String serviceId, String questionIds})>((
+      ref,
+      key,
+    ) async {
       final result = await ref
           .watch(providerRepositoryProvider)
           .search(serviceId: key.serviceId, questionIds: key.questionIds);
@@ -168,4 +172,4 @@ final serviceTrainersProvider =
         ApiSuccess(:final data) => data,
         ApiFailure(:final message) => throw Exception(message),
       };
-    });
+    }, retry: noAutoRetry);

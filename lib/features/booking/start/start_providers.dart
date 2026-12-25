@@ -34,9 +34,12 @@ final bookableServicesProvider =
 ///
 /// **Page 15 reads it too** (04-12-2026) — `TrainerServicePackages` opens the
 /// packages under a trainer's service through this same family, so the two
-/// entry points share one cache and one definition of a priced package.
-final servicePackagesProvider =
-    FutureProvider.family<List<ServicePackage>, String>((ref, serviceId) async {
+/// entry points share one definition of a priced package.
+///
+/// Read afresh for each booking, so a price the admin changed is seen. The
+/// start screen holds it for as long as that screen is on the stack.
+final servicePackagesProvider = FutureProvider.autoDispose
+    .family<List<ServicePackage>, String>((ref, serviceId) async {
       final result = await ref
           .watch(catalogRepositoryProvider)
           .packages(serviceId: serviceId);
@@ -45,4 +48,4 @@ final servicePackagesProvider =
         ApiSuccess(:final data) => data,
         ApiFailure(:final message) => throw Exception(message),
       };
-    });
+    }, retry: noAutoRetry);

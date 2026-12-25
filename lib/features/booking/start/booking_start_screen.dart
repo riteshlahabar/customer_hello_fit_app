@@ -58,6 +58,9 @@ class _State extends ConsumerState<BookingStartScreen> {
   ServiceSummary? _service;
   ServicePackage? _pack;
 
+  /// The trainer list last opened from here.
+  ({String serviceId, String questionIds})? _trainersKey;
+
   @override
   void initState() {
     super.initState();
@@ -117,11 +120,13 @@ class _State extends ConsumerState<BookingStartScreen> {
     );
     if (answers == null || !mounted) return;
 
+    final key = (serviceId: service.id, questionIds: answers.questionIdsKey);
+    setState(() => _trainersKey = key);
     TrainerPickScreen.push(
       context,
       service: service,
       pack: pack,
-      questionIds: answers.questionIdsKey,
+      questionIds: key.questionIds,
     );
   }
 
@@ -132,6 +137,14 @@ class _State extends ConsumerState<BookingStartScreen> {
         ? ref.watch(bookableServicesProvider)
         : ref.watch(categoryServicesProvider(_categoryKey(category)));
     final service = _service;
+
+    // Held for this booking: neither a scroll nor a step back reads them again.
+    if (service != null) {
+      ref.listen(servicePackagesProvider(service.id), (_, _) {});
+    }
+    if (_trainersKey case final key?) {
+      ref.listen(serviceTrainersProvider(key), (_, _) {});
+    }
 
     return Scaffold(
       backgroundColor: HFColors.ivory,
