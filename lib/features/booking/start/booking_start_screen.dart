@@ -6,16 +6,16 @@ import '../../../core/widgets/hf_page_title.dart';
 import '../../../core/widgets/hf_primary_button.dart';
 import '../../catalog/data/catalog_models.dart';
 import '../../catalog/data/package_models.dart';
+import '../../questionnaire/data/question_models.dart';
 import '../../questionnaire/domain/before_trainer_answers.dart';
 import '../../questionnaire/presentation/before_trainer_gate.dart';
 import '../../questionnaire/presentation/questionnaire_providers.dart';
-import '../flow/widgets/flow_failed.dart';
 import '../flow/widgets/flow_parts.dart';
 import 'category_services_provider.dart';
 import 'start_providers.dart';
 import 'trainer_pick_screen.dart';
 import 'widgets/package_list.dart';
-import 'widgets/service_radio_list.dart';
+import 'widgets/service_section.dart';
 
 /// The booking flow's first screen — service, then package (client,
 /// 28-11-2026: *"first show services dropdown then show packages and after
@@ -74,6 +74,16 @@ class _State extends ConsumerState<BookingStartScreen> {
     categoryId: c.id,
     questionIds: widget.categoryAnswers?.questionIdsKey ?? '',
   );
+
+  /// The category list is built from the other two reads, and either may be
+  /// the one that failed; on its own it would only repeat their old failure.
+  void _retry() {
+    ref.invalidate(bookableServicesProvider);
+    if (widget.category case final category?) {
+      ref.invalidate(questionsProvider(QuestionStage.beforeTrainer));
+      ref.invalidate(categoryServicesProvider(_categoryKey(category)));
+    }
+  }
 
   /// Changing the service drops the package: its price was worked against the
   /// old rate, and it may not even be sold on the new service.
@@ -135,28 +145,15 @@ class _State extends ConsumerState<BookingStartScreen> {
                 'Pick the service, then the package that sets your price, '
                 'session count and group size. The trainer comes next.',
           ),
-          switch (services) {
-            AsyncData(:final value) when value.isEmpty => FlowNote(
-              icon: Icons.info_outline,
-              text: category == null
-                  ? 'No service is published yet, so nothing can be booked.'
-                  : 'No trainer in this category matches your answers yet.',
-            ),
-            AsyncData(:final value) => ServiceRadioList(
-              services: value,
-              selected: service,
-              onSelect: _selectService,
-            ),
-            AsyncError(:final error) => FlowFailed(
-              message: error.toString().replaceFirst('Exception: ', ''),
-              onRetry: () => category == null
-                  ? ref.invalidate(bookableServicesProvider)
-                  : ref.invalidate(
-                      categoryServicesProvider(_categoryKey(category)),
-                    ),
-            ),
-            _ => const _Loading(),
-          },
+          ServiceSection(
+            services: services,
+            emptyText: category == null
+                ? 'No service is published yet, so nothing can be booked.'
+                : 'No trainer in this category matches your answers yet.',
+            selected: service,
+            onSelect: _selectService,
+            onRetry: _retry,
+          ),
           if (service != null)
             PackageList(
               serviceId: service.id,
@@ -186,14 +183,4 @@ class _State extends ConsumerState<BookingStartScreen> {
       ),
     );
   }
-}
-
-class _Loading extends StatelessWidget {
-  const _Loading();
-
-  @override
-  Widget build(BuildContext context) => const Padding(
-    padding: EdgeInsets.only(top: 40),
-    child: Center(child: CircularProgressIndicator(color: HFColors.primary)),
-  );
 }

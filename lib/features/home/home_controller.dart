@@ -57,7 +57,10 @@ Future<void> refreshHome(WidgetRef ref) async {
   ref.invalidate(homeUnreadCountProvider);
 
   await Future.wait([
-    ref.read(serviceCategoriesProvider.future),
+    // Throws for Explore's sake; here a dead feed only hides its section.
+    ref
+        .read(serviceCategoriesProvider.future)
+        .then<void>((_) {}, onError: (_) {}),
     ref.read(homeTopTrainersProvider.future),
   ]);
 }

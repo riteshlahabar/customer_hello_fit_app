@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_result.dart';
+import '../../../core/network/no_auto_retry.dart';
 import '../../../core/providers.dart';
 import '../../catalog/data/catalog_models.dart';
 import '../../questionnaire/data/question_models.dart';
@@ -57,4 +58,4 @@ final categoryServicesProvider =
         }),
       );
       return kept.whereType<ServiceSummary>().toList(growable: false);
-    });
+    }, retry: noAutoRetry);

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_result.dart';
+import '../../../core/network/no_auto_retry.dart';
 import '../../../core/providers.dart';
 import '../../catalog/data/catalog_models.dart';
 import '../../catalog/data/package_models.dart';
@@ -12,8 +13,8 @@ import '../../catalog/data/package_models.dart';
 /// than per screen — the start screen is pushed and popped repeatedly and the
 /// service list does not change between two bookings.
 
-/// Every live service, for the dropdown. Fails soft to an empty list; the
-/// screen says so rather than showing a dead control.
+/// Every live service, for the list. A failure throws, so the screen can tell
+/// it from a catalogue with nothing published.
 final bookableServicesProvider = FutureProvider<List<ServiceSummary>>((
   ref,
 ) async {
@@ -21,15 +22,15 @@ final bookableServicesProvider = FutureProvider<List<ServiceSummary>>((
 
   return switch (result) {
     ApiSuccess(:final data) => data,
-    ApiFailure() => const [],
+    ApiFailure(:final message) => throw Exception(message),
   };
-});
+}, retry: noAutoRetry);
 
 /// The packages sold on one service, **priced** — passing `serviceId` is what
 /// fills `price` and `perSessionPrice`, because a package holds a percent and
 /// the money is the service's rate.
 ///
-/// A failure throws here rather than failing soft: a package is required, so
+/// A failure throws here too: a package is required, so
 /// an empty-looking list would read as "this service cannot be booked" when
 /// the truth is the request did not land.
 ///

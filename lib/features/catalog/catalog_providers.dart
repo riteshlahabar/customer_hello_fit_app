@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/network/api_result.dart';
+import '../../core/network/no_auto_retry.dart';
 import '../../core/providers.dart';
 import 'data/catalog_models.dart';
 
@@ -12,8 +13,9 @@ import 'data/catalog_models.dart';
 /// same request twice on every launch.
 ///
 /// Empty categories are dropped: a tile or a chip that leads to no services
-/// is a dead end. Fails soft to an empty list — a dead master must not blank
-/// the dashboard or refuse a search.
+/// is a dead end. A failure throws: Explore shows it with a retry, since an
+/// empty list there reads as "nothing published". The dashboard and the chips
+/// read `.value`, so for them a failure still only hides the section.
 final serviceCategoriesProvider =
     FutureProvider<List<ServiceCategory>>((ref) async {
   final result = await ref.watch(catalogRepositoryProvider).categories();
@@ -21,6 +23,6 @@ final serviceCategoriesProvider =
   return switch (result) {
     ApiSuccess(:final data) =>
       data.where((c) => c.serviceCount > 0).toList(growable: false),
-    ApiFailure() => const [],
+    ApiFailure(:final message) => throw Exception(message),
   };
-});
+}, retry: noAutoRetry);

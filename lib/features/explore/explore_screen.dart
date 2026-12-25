@@ -36,7 +36,10 @@ class ExploreScreen extends ConsumerWidget {
       onRefresh: () async {
         ref.invalidate(serviceCategoriesProvider);
         ref.invalidate(bookableServicesProvider);
-        await ref.read(bookableServicesProvider.future);
+        // The list shows its own failure; the pull only has to end.
+        try {
+          await ref.read(serviceCategoriesProvider.future);
+        } catch (_) {}
       },
       child: ListView(
         padding: const EdgeInsets.fromLTRB(18, 0, 18, HFSpacing.lg),

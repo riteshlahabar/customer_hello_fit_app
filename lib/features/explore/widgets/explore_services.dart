@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/tokens.dart';
+import '../../booking/flow/widgets/flow_failed.dart';
 import '../../booking/start/booking_start_screen.dart';
 import '../../catalog/catalog_providers.dart';
 import '../../catalog/data/catalog_models.dart';
@@ -45,6 +46,8 @@ class _State extends ConsumerState<ExploreServices> {
   Widget build(BuildContext context) {
     final async = ref.watch(serviceCategoriesProvider);
     final all = async.value ?? const <ServiceCategory>[];
+    // Rows already here stay up when a refresh fails.
+    final failed = async.hasError && all.isEmpty;
     final q = _query.trim().toLowerCase();
     final shown = q.isEmpty
         ? all
@@ -57,9 +60,14 @@ class _State extends ConsumerState<ExploreServices> {
         children: [
           ExploreCategorySearch(onChanged: (v) => setState(() => _query = v)),
           const SizedBox(height: 17),
-          _ListLabel(count: shown.length),
+          _ListLabel(count: failed ? null : shown.length),
           const SizedBox(height: 9),
-          if (async.isLoading && all.isEmpty)
+          if (failed)
+            FlowFailed(
+              message: async.error.toString().replaceFirst('Exception: ', ''),
+              onRetry: () => ref.invalidate(serviceCategoriesProvider),
+            )
+          else if (async.isLoading && all.isEmpty)
             const Padding(
               padding: EdgeInsets.only(top: 40),
               child: Center(
@@ -96,11 +104,12 @@ class _State extends ConsumerState<ExploreServices> {
   }
 }
 
-/// "ALL CATEGORIES" left, "9 categories" right.
+/// "ALL CATEGORIES" left, "9 categories" right — no number when the list
+/// could not be read, because "0 categories" would be a wrong answer.
 class _ListLabel extends StatelessWidget {
   const _ListLabel({required this.count});
 
-  final int count;
+  final int? count;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -118,14 +127,15 @@ class _ListLabel extends StatelessWidget {
             color: HFColors.ink,
           ),
         ),
-        Text(
-          count == 1 ? '1 category' : '$count categories',
-          style: const TextStyle(
-            fontFamily: HFFonts.body,
-            fontSize: 10,
-            color: Color(0xFF8D8379),
+        if (count != null)
+          Text(
+            count == 1 ? '1 category' : '$count categories',
+            style: const TextStyle(
+              fontFamily: HFFonts.body,
+              fontSize: 10,
+              color: Color(0xFF8D8379),
+            ),
           ),
-        ),
       ],
     ),
   );
