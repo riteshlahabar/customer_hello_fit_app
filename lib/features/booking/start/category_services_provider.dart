@@ -19,14 +19,16 @@ import 'start_providers.dart';
 /// `GET /providers?serviceId=&questionIds=` the trainer list then runs, so a
 /// shown service never leads to an empty trainer list.
 ///
+/// Read afresh each time the start screen opens, like the list it filters.
+///
 /// No restricting answer (`questionIds` '') → every service of the category.
 /// A search that fails keeps its service: the trainer list shows the error
 /// with a retry, rather than a service vanishing on a network blip.
-final categoryServicesProvider =
-    FutureProvider.family<
-      List<ServiceSummary>,
-      ({String categoryId, String questionIds})
-    >((ref, key) async {
+final categoryServicesProvider = FutureProvider.autoDispose
+    .family<List<ServiceSummary>, ({String categoryId, String questionIds})>((
+      ref,
+      key,
+    ) async {
       final all = await ref.watch(bookableServicesProvider.future);
       final inCategory = all
           .where((s) => s.categoryId == key.categoryId)

@@ -9,22 +9,20 @@ import '../../catalog/data/package_models.dart';
 /// The booking flow's first two questions, in the website's order:
 /// `GET /services`, then `GET /packages?serviceId=` for the one picked.
 ///
-/// Both are `skipAuth` masters, so they are cached for the session rather
-/// than per screen — the start screen is pushed and popped repeatedly and the
-/// service list does not change between two bookings.
-
 /// Every live service, for the list. A failure throws, so the screen can tell
 /// it from a catalogue with nothing published.
-final bookableServicesProvider = FutureProvider<List<ServiceSummary>>((
-  ref,
-) async {
-  final result = await ref.watch(catalogRepositoryProvider).services();
+///
+/// Held only while the start screen is on the stack: going on to the trainer
+/// and back keeps it, and the next opening reads what the admin has now.
+final bookableServicesProvider =
+    FutureProvider.autoDispose<List<ServiceSummary>>((ref) async {
+      final result = await ref.watch(catalogRepositoryProvider).services();
 
-  return switch (result) {
-    ApiSuccess(:final data) => data,
-    ApiFailure(:final message) => throw Exception(message),
-  };
-}, retry: noAutoRetry);
+      return switch (result) {
+        ApiSuccess(:final data) => data,
+        ApiFailure(:final message) => throw Exception(message),
+      };
+    }, retry: noAutoRetry);
 
 /// The packages sold on one service, **priced** — passing `serviceId` is what
 /// fills `price` and `perSessionPrice`, because a package holds a percent and

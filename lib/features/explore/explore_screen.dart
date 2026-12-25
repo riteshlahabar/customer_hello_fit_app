@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/tokens.dart';
-import '../booking/start/start_providers.dart';
 import '../catalog/catalog_providers.dart';
 import 'widgets/explore_services.dart';
 
@@ -35,7 +34,6 @@ class ExploreScreen extends ConsumerWidget {
       color: HFColors.primary,
       onRefresh: () async {
         ref.invalidate(serviceCategoriesProvider);
-        ref.invalidate(bookableServicesProvider);
         // The list shows its own failure; the pull only has to end.
         try {
           await ref.read(serviceCategoriesProvider.future);
