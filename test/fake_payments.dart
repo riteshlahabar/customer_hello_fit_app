@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:customer_app/core/network/api_result.dart';
 import 'package:customer_app/features/payment/data/payment_models.dart';
 import 'package:customer_app/features/payment/data/payment_repository.dart';
@@ -10,24 +12,39 @@ import 'fake_catalog.dart';
 /// The call that answers [FakePayments.code]; the ones before it succeed.
 enum HeldAt { order, devSettle, verify, wallet }
 
+/// How that call goes wrong: the server refuses, the reply cannot be read, or
+/// none ever comes.
+enum Held { refused, unreadable, silent }
+
 class FakePayments implements PaymentRepository {
-  FakePayments({this.heldAt, this.code = 'PAYMENT_PENDING'});
+  FakePayments({
+    this.heldAt,
+    this.code = 'PAYMENT_PENDING',
+    this.held = Held.refused,
+    this.razorpay = false,
+  });
 
   static const words = 'Your payment is still being confirmed.';
 
   final HeldAt? heldAt;
   final String code;
+  final Held held;
+
+  /// A real gateway order, for the payments that go through the sheet.
+  final bool razorpay;
   bool down = false;
 
-  Future<ApiResult<T>> _answer<T>(HeldAt call, T data) => Future.value(
-    heldAt == call
-        ? ApiFailure<T>(
-            code: code,
-            message: words,
-            statusCode: 409,
-          )
-        : ApiSuccess<T>(data),
-  );
+  Future<ApiResult<T>> _answer<T>(HeldAt call, T data) {
+    if (heldAt != call) return Future.value(ApiSuccess<T>(data));
+
+    return switch (held) {
+      Held.refused => Future.value(
+        ApiFailure<T>(code: code, message: words, statusCode: 409),
+      ),
+      Held.unreadable => Future.error(TypeError()),
+      Held.silent => Completer<ApiResult<T>>().future,
+    };
+  }
 
   static const _paid = PaymentResult(
     paymentId: 'p1',
@@ -44,7 +61,8 @@ class FakePayments implements PaymentRepository {
         orderId: 'o1',
         amount: 1180,
         currency: 'INR',
-        gateway: heldAt == HeldAt.verify ? 'RAZORPAY' : 'MANUAL',
+        publicKey: 'rzp_test_x',
+        gateway: razorpay || heldAt == HeldAt.verify ? 'RAZORPAY' : 'MANUAL',
       ),
     ),
     #devSettle => _answer(HeldAt.devSettle, _paid),

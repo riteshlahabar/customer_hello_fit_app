@@ -1,79 +1,22 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/network/api_result.dart';
 import '../../core/providers.dart';
+import '../profile/data/profile_models.dart';
 import '../profile/profile_providers.dart';
 import 'data/payment_models.dart';
+import 'data/payment_repository.dart';
 import 'gateway/razorpay_gateway.dart';
 import 'pay_method.dart';
+import 'pay_outcome.dart';
+import 'pay_through_sheet.dart';
 
-/// How a settlement ended. Page 24 runs the sequence and reads this once.
-sealed class PayOutcome {
-  const PayOutcome();
-}
+export 'pay_outcome.dart';
 
-/// The server confirmed it. `result` carries the invoice and how many
-/// sessions the confirmation offered to a provider (§4.7).
-class PaidOutcome extends PayOutcome {
-  const PaidOutcome(this.result);
-
-  final PaymentResult result;
-}
-
-/// Money did not move: a declined card, a dropped network, a short wallet.
-/// `cancelled` means the customer closed the sheet, which page 24 treats as a
-/// return to the method screen rather than a failure to report.
-class FailedOutcome extends PayOutcome {
-  const FailedOutcome(
-    this.message, {
-    this.cancelled = false,
-    this.paymentId,
-    this.methodLabel,
-  });
-
-  final String message;
-  final bool cancelled;
-  final String? paymentId;
-  final String? methodLabel;
-}
-
-/// Neither paid nor failed: the gateway holds the money and captures it by
-/// itself, or it came too late and is [refunded]. Never to be paid again.
-class PendingOutcome extends PayOutcome {
-  const PendingOutcome(
-    this.message, {
-    required this.methodLabel,
-    required this.refunded,
-    this.paymentId,
-  });
-
-  final String message;
-  final bool refunded;
-  final String methodLabel;
-  final String? paymentId;
-}
-
-/// Any of the calls below can be the one that answers `PAYMENT_PENDING` or
-/// `PAYMENT_REFUNDED`.
-PayOutcome _refused(
-  ApiFailure<Object?> failure, {
-  required String methodLabel,
-  String? paymentId,
-  String then = '',
-}) => switch (failure.code) {
-  ApiErrorCode.paymentPending ||
-  ApiErrorCode.paymentRefunded => PendingOutcome(
-    failure.message,
-    refunded: failure.code == ApiErrorCode.paymentRefunded,
-    methodLabel: methodLabel,
-    paymentId: paymentId,
-  ),
-  _ => FailedOutcome(
-    '${failure.message}$then',
-    methodLabel: methodLabel,
-    paymentId: paymentId,
-  ),
-};
+const _notStarted = 'Your payment could not be started. Please try again.';
 
 /// §3.7's order of operations, and the only place the app settles a booking.
 ///
@@ -94,88 +37,101 @@ PayOutcome _refused(
 ///     read and `dev-settle` finishes it. **This is the live path on any
 ///     machine without credentials, including the current API.**
 ///   * **Razorpay** — the sheet, then verify.
+///
+/// **It always answers and never throws**: page 24 blocks the back button
+/// until it does. Before the sheet a problem is a plain failure; from the
+/// sheet on, money can have left, so it is a [PendingOutcome].
 Future<PayOutcome> runPayment({
   required WidgetRef ref,
   required String bookingId,
   required PayMethod method,
   required RazorpayGateway gateway,
 }) async {
-  final payments = ref.read(paymentRepositoryProvider);
+  try {
+    final payments = ref.read(paymentRepositoryProvider);
 
-  if (method == PayMethod.wallet) {
-    final paid = await payments.payFromWallet(bookingId);
+    if (method == PayMethod.wallet) {
+      return await _fromWallet(payments, bookingId);
+    }
+
+    final opened = await payments.createOrder(bookingId).timeout(payCallLimit);
+
+    if (opened case final ApiFailure<PaymentOrder> failure) {
+      return refusedOutcome(failure, methodLabel: method.title);
+    }
+
+    final order = (opened as ApiSuccess<PaymentOrder>).data;
+
+    if (order.isDevelopmentGateway) {
+      final settled = await payments.devSettle(bookingId).timeout(payCallLimit);
+
+      return switch (settled) {
+        ApiSuccess(:final data) => PaidOutcome(data),
+        final ApiFailure<PaymentResult> failure => refusedOutcome(
+          failure,
+          paymentId: order.paymentId,
+          methodLabel: 'Development gateway',
+        ),
+      };
+    }
+
+    final who = await _payer(ref).timeout(payCallLimit);
+
+    return switch (who) {
+      ApiSuccess(:final data) => await payThroughSheet(
+        payments: payments,
+        bookingId: bookingId,
+        order: order,
+        payer: data,
+        gateway: gateway,
+      ),
+      final ApiFailure<CustomerProfile> failure => refusedOutcome(
+        failure,
+        paymentId: order.paymentId,
+        methodLabel: method.title,
+      ),
+    };
+  } catch (error) {
+    debugPrint('Payment not started: ${error.runtimeType}');
+    return FailedOutcome(_notStarted, methodLabel: method.title);
+  }
+}
+
+/// The name and number the sheet is filled with. Read from the server when
+/// the app does not hold them: the provider keeps an old failure, and re-runs
+/// a new one for minutes before it answers.
+Future<ApiResult<CustomerProfile>> _payer(WidgetRef ref) async =>
+    switch (ref.read(customerProfileProvider).value) {
+      final known? => ApiSuccess(known),
+      null => await ref.read(profileRepositoryProvider).profile(),
+    };
+
+/// One server call. The server marks the booking paid before it takes the
+/// money and refuses a second try, so a lost answer may be tried again; the
+/// customer is told where to see whether the first one arrived.
+Future<PayOutcome> _fromWallet(
+  PaymentRepository payments,
+  String bookingId,
+) async {
+  const seeBookings =
+      ' If your wallet was charged, My Bookings shows this booking as paid.';
+
+  try {
+    final paid = await payments.payFromWallet(bookingId).timeout(payCallLimit);
 
     return switch (paid) {
       ApiSuccess(:final data) => PaidOutcome(data),
-      final ApiFailure<PaymentResult> failure => _refused(
+      final ApiFailure<PaymentResult> failure => refusedOutcome(
         failure,
         methodLabel: PayMethod.wallet.title,
+        then: failure.code == ApiErrorCode.network ? seeBookings : '',
       ),
     };
-  }
-
-  final opened = await payments.createOrder(bookingId);
-
-  if (opened case final ApiFailure<PaymentOrder> failure) {
-    return _refused(failure, methodLabel: PayMethod.online.title);
-  }
-
-  final order = (opened as ApiSuccess<PaymentOrder>).data;
-
-  if (order.isDevelopmentGateway) {
-    final settled = await payments.devSettle(bookingId);
-
-    return switch (settled) {
-      ApiSuccess(:final data) => PaidOutcome(data),
-      final ApiFailure<PaymentResult> failure => _refused(
-        failure,
-        paymentId: order.paymentId,
-        methodLabel: 'Development gateway',
-      ),
-    };
-  }
-
-  final GatewayReceipt receipt;
-
-  try {
-    final profile = await ref.read(customerProfileProvider.future);
-
-    receipt = await gateway.open(
-      order: order,
-      name: profile.name,
-      email: profile.email ?? '',
-      mobile: profile.mobile,
-    );
-  } on GatewayFailed catch (failure) {
+  } catch (error) {
+    debugPrint('Wallet payment not answered: ${error.runtimeType}');
     return FailedOutcome(
-      failure.message,
-      cancelled: failure.cancelled,
-      paymentId: order.paymentId,
-      methodLabel: PayMethod.online.title,
+      'We did not get an answer to your payment.$seeBookings',
+      methodLabel: PayMethod.wallet.title,
     );
   }
-
-  final verified = await payments.verify(
-    bookingId: bookingId,
-    gatewayOrderId: receipt.orderId,
-    gatewayPaymentId: receipt.paymentId,
-    signature: receipt.signature,
-    // Keyed on the gateway payment, so a retried verify returns the original
-    // result instead of settling twice.
-    idempotencyKey: 'app-${receipt.paymentId}',
-  );
-
-  return switch (verified) {
-    ApiSuccess(:final data) => PaidOutcome(data),
-    final ApiFailure<PaymentResult> failure => _refused(
-      failure,
-      // Money may well have left the account — never tell the customer it did
-      // not. The webhook reconciles it, so point them at My Bookings.
-      then:
-          ' If an amount was debited it will be reconciled — check My '
-          'Bookings shortly.',
-      paymentId: receipt.paymentId,
-      methodLabel: PayMethod.online.title,
-    ),
-  };
 }
