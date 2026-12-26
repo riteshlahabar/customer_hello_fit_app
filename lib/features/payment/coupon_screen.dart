@@ -88,6 +88,10 @@ class _State extends ConsumerState<CouponScreen> {
     final quote = ref.watch(bookingQuoteProvider);
     final draft = ref.watch(bookingDraftProvider);
 
+    // As on page 20: a quote being read again, or one that failed, still
+    // carries the total from before the change. No total is shown on that one.
+    final priced = quote.hasValue && !quote.isLoading && !quote.hasError;
+
     return Scaffold(
       backgroundColor: HFColors.ivory,
       appBar: flowAppBar('Apply Coupon'),
@@ -130,12 +134,14 @@ class _State extends ConsumerState<CouponScreen> {
           ),
         ],
       ),
-      bottomNavigationBar: PayFooter(
-        label: 'Total payable',
-        amount: quote.value?.payable ?? 0,
-        cta: 'Continue  →',
-        onTap: quote.hasValue ? () => Navigator.of(context).pop() : null,
-      ),
+      bottomNavigationBar: priced
+          ? PayFooter(
+              label: 'Total payable',
+              amount: quote.requireValue.payable,
+              cta: 'Continue  →',
+              onTap: () => Navigator.of(context).pop(),
+            )
+          : null,
     );
   }
 }

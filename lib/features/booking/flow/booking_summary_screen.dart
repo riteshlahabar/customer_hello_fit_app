@@ -53,9 +53,11 @@ class _State extends ConsumerState<BookingSummaryScreen> {
       appBar: flowAppBar('BOOKING SUMMARY'),
       body: switch (quote) {
         AsyncData(:final value) => SummaryBody(draft: draft, quote: value),
-        AsyncError(:final error) => FlowFailed(
-          message: error.toString().replaceFirst('Exception: ', ''),
-          onRetry: () => ref.invalidate(bookingQuoteProvider),
+        AsyncError(:final error) => Center(
+          child: FlowFailed(
+            message: error.toString().replaceFirst('Exception: ', ''),
+            onRetry: () => ref.invalidate(bookingQuoteProvider),
+          ),
         ),
         _ => const Center(
           child: CircularProgressIndicator(color: HFColors.primary),

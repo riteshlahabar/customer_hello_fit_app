@@ -86,7 +86,7 @@ class _State extends ConsumerState<CheckoutScreen> {
             ),
           ],
         ),
-        AsyncError(:final error) => FlowFailed(message: '$error'),
+        AsyncError(:final error) => Center(child: FlowFailed(message: '$error')),
         _ => const Center(child: CircularProgressIndicator(strokeWidth: 2)),
       },
       bottomNavigationBar: PayFooter(

@@ -101,4 +101,36 @@ void main() {
     expect(find.byType(FlowFailed), findsNothing);
     expect(find.byType(PriceDetails), findsOneWidget);
   });
+
+  testWidgets('coupon: the footer never shows a total that is out of date', (
+    tester,
+  ) async {
+    final next = find.text('Continue  →');
+    await open(tester, const CouponScreen());
+    expect(next, findsOneWidget);
+    expect(find.text('₹1180'), findsWidgets);
+
+    booking.quoteDown = true;
+    changeCoupon();
+    await tester.pumpAndSettle();
+    expect(find.text(FakeCatalog.down), findsOneWidget);
+    expect(next, findsNothing);
+    expect(find.text('₹1180'), findsNothing);
+
+    final answer = Completer<void>();
+    booking
+      ..quoteDown = false
+      ..quoteWait = answer.future
+      ..payable = 900;
+    await tester.tap(find.text('Try again'));
+    await tester.pump();
+    await tester.pump();
+    expect(next, findsNothing);
+    expect(find.text('₹1180'), findsNothing);
+
+    answer.complete();
+    await tester.pumpAndSettle();
+    expect(next, findsOneWidget);
+    expect(find.text('₹900'), findsWidgets);
+  });
 }
