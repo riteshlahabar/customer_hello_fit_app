@@ -169,6 +169,9 @@ class BookingDraftNotifier extends Notifier<BookingDraft?> {
 
   void setSlot(SessionSlot slot) => state = state?.copyWith(slot: slot);
 
+  /// The chosen time turned out to be taken; the day stays.
+  void clearSlot() => state = state?.copyWith(clearSlot: true);
+
   void setCoupon(String? code) => state = code == null || code.isEmpty
       ? state?.copyWith(clearCoupon: true)
       : state?.copyWith(couponCode: code);

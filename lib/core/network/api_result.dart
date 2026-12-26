@@ -56,6 +56,10 @@ abstract final class ApiErrorCode {
   static const otpExpired = 'OTP_EXPIRED';
   static const otpAttemptsExceeded = 'OTP_ATTEMPTS_EXCEEDED';
   static const accountSuspended = 'ACCOUNT_SUSPENDED';
+  static const duplicateResource = 'DUPLICATE_RESOURCE';
+
+  /// The gateway holds the money and has not captured it yet.
+  static const paymentPending = 'PAYMENT_PENDING';
   static const rateLimited = 'RATE_LIMITED';
   static const network = 'NETWORK_ERROR';
   static const unknown = 'INTERNAL_ERROR';

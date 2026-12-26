@@ -1,6 +1,8 @@
 import 'package:customer_app/core/network/api_result.dart';
+import 'package:customer_app/features/booking/data/booking_detail_models.dart';
 import 'package:customer_app/features/booking/data/booking_models.dart';
 import 'package:customer_app/features/booking/data/booking_repository.dart';
+import 'package:customer_app/features/booking/data/booking_session_models.dart';
 import 'package:customer_app/features/booking/flow/booking_draft.dart';
 import 'package:customer_app/features/profile/data/profile_models.dart';
 
@@ -15,6 +17,13 @@ class FakeBooking implements BookingRepository {
   bool datesDown = false;
   bool quoteDown = false;
   double payable = 1180;
+
+  /// The start times still free, in minutes.
+  List<int> starts = [540];
+
+  /// What the create answers when it is refused.
+  ApiFailure<BookingCreated>? refusal;
+  bool bookingDown = false;
 
   /// While set, the price answers only once this completes.
   Future<void>? quoteWait;
@@ -35,17 +44,24 @@ class FakeBooking implements BookingRepository {
 
   @override
   dynamic noSuchMethod(Invocation call) => switch (call.memberName) {
-    #slots => _answer<List<SessionSlot>>(slotsDown, const [
-      SessionSlot(
-        fromMinute: 540,
-        toMinute: 600,
-        fromTime: '09:00',
-        toTime: '10:00',
-        availableInstructors: 1,
-      ),
+    #slots => _answer<List<SessionSlot>>(slotsDown, [
+      for (final start in starts)
+        SessionSlot(
+          fromMinute: start,
+          toMinute: start + 60,
+          fromTime: '${start ~/ 60}:00',
+          toTime: '${start ~/ 60 + 1}:00',
+          availableInstructors: 1,
+        ),
     ]),
     #openDates => _answer<Set<DateTime>>(datesDown, {day}),
     #quote => _quote(),
+    #create => Future<ApiResult<BookingCreated>>.value(refusal!),
+    #booking => _answer(
+      bookingDown,
+      BookingDetail.fromJson({'id': 'b1', 'code': 'HF-1', 'payable': payable}),
+    ),
+    #bookings => _answer<List<BookingSummary>>(bookingDown, const []),
     _ => super.noSuchMethod(call),
   };
 }

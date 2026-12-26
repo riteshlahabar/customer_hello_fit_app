@@ -4,27 +4,40 @@ import '../../../core/theme/tokens.dart';
 
 /// The pieces pages 25 and 26 share — the same layout in two colours.
 
-/// The big round tick or cross at the top of both screens.
+/// The big round tick or cross at the top of both screens, or a clock while
+/// it is neither.
 class ResultBadge extends StatelessWidget {
-  const ResultBadge({super.key, required this.good});
+  const ResultBadge({super.key, required bool this.good});
+  const ResultBadge.pending({super.key}) : good = null;
 
-  final bool good;
+  final bool? good;
 
   @override
   Widget build(BuildContext context) {
+    final (icon, ink, wash) = switch (good) {
+      true => (
+        Icons.check_rounded,
+        HFColors.bookingOkInk,
+        HFColors.bookingOkWash,
+      ),
+      false => (
+        Icons.close_rounded,
+        HFColors.bookingCancelInk,
+        HFColors.bookingCancelWash,
+      ),
+      null => (
+        Icons.schedule_rounded,
+        HFColors.bookingPendingInk,
+        HFColors.bookingPendingWash,
+      ),
+    };
+
     return Center(
       child: Container(
         width: 76,
         height: 76,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: good ? HFColors.bookingOkWash : HFColors.bookingCancelWash,
-        ),
-        child: Icon(
-          good ? Icons.check_rounded : Icons.close_rounded,
-          size: 40,
-          color: good ? HFColors.bookingOkInk : HFColors.bookingCancelInk,
-        ),
+        decoration: BoxDecoration(shape: BoxShape.circle, color: wash),
+        child: Icon(icon, size: 40, color: ink),
       ),
     );
   }

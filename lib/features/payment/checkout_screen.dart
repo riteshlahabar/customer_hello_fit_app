@@ -2,10 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/tokens.dart';
-import '../booking/booking_detail_screen.dart';
-import '../booking/flow/widgets/flow_failed.dart';
 import '../booking/flow/widgets/flow_parts.dart';
 import '../profile/profile_providers.dart';
+import 'booking_to_pay.dart';
 import 'pay_method.dart';
 import 'payment_processing_screen.dart';
 import 'payment_providers.dart';
@@ -48,21 +47,24 @@ class CheckoutScreen extends ConsumerStatefulWidget {
   ConsumerState<CheckoutScreen> createState() => _State();
 }
 
-class _State extends ConsumerState<CheckoutScreen> {
+class _State extends ConsumerState<CheckoutScreen> with BookingToPay {
   PayMethod _method = PayMethod.online;
 
   @override
+  String get bookingId => widget.bookingId;
+
+  @override
   Widget build(BuildContext context) {
-    final booking = ref.watch(bookingDetailProvider(widget.bookingId));
+    final booking = watchBooking();
     final profile = ref.watch(customerProfileProvider);
     final wallet = ref.watch(walletBalanceProvider);
-    final payable = booking.value?.payable ?? 0;
 
     return Scaffold(
       backgroundColor: HFColors.ivory,
       appBar: flowAppBar('Checkout'),
       body: switch (booking) {
-        AsyncData(:final value) => ListView(
+        null => unread(),
+        final value => ListView(
           padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
           children: [
             CheckoutBookingCard(booking: value),
@@ -86,22 +88,20 @@ class _State extends ConsumerState<CheckoutScreen> {
             ),
           ],
         ),
-        AsyncError(:final error) => Center(child: FlowFailed(message: '$error')),
-        _ => const Center(child: CircularProgressIndicator(strokeWidth: 2)),
       },
-      bottomNavigationBar: PayFooter(
-        label: 'Total payable',
-        amount: payable,
-        cta: 'Pay now  →',
-        onTap: booking.hasValue
-            ? () => PaymentProcessingScreen.push(
+      bottomNavigationBar: booking == null
+          ? null
+          : PayFooter(
+              label: 'Total payable',
+              amount: booking.payable,
+              cta: 'Pay now  →',
+              onTap: () => PaymentProcessingScreen.push(
                 context,
-                bookingId: widget.bookingId,
+                bookingId: bookingId,
                 method: _method,
-                amount: payable,
-              )
-            : null,
-      ),
+                amount: booking.payable,
+              ),
+            ),
     );
   }
 }

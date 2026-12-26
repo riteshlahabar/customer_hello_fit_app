@@ -67,7 +67,8 @@ class _State extends ConsumerState<BookingSummaryScreen> {
           ? _Footer(
               payable: quote.requireValue.payable,
               busy: _busy,
-              onSend: _send,
+              // The time is gone when somebody else took it: EDIT picks another.
+              onSend: draft.hasSlot ? _send : null,
             )
           : null,
     );
@@ -84,7 +85,7 @@ class _Footer extends StatelessWidget {
 
   final double payable;
   final bool busy;
-  final VoidCallback onSend;
+  final VoidCallback? onSend;
 
   @override
   Widget build(BuildContext context) {

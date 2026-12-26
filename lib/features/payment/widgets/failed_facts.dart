@@ -15,14 +15,24 @@ class FailedFacts extends StatelessWidget {
     super.key,
     required this.amount,
     required this.methodLabel,
-    required this.reason,
+    required String this.reason,
     this.reference,
     this.paymentId,
   });
 
+  /// The same card for a payment that is still being confirmed: nothing
+  /// failed, so there is no reason and no word of a reversal.
+  const FailedFacts.pending({
+    super.key,
+    required this.amount,
+    required this.methodLabel,
+    this.reference,
+    this.paymentId,
+  }) : reason = null;
+
   final double amount;
   final String methodLabel;
-  final String reason;
+  final String? reason;
 
   /// The booking code. Null only while the booking is still loading.
   final String? reference;
@@ -32,6 +42,8 @@ class FailedFacts extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final failed = reason != null;
+
     return Container(
       padding: const EdgeInsets.all(15),
       decoration: BoxDecoration(
@@ -61,17 +73,21 @@ class FailedFacts extends StatelessWidget {
                   vertical: 4,
                 ),
                 decoration: BoxDecoration(
-                  color: HFColors.bookingCancelWash,
+                  color: failed
+                      ? HFColors.bookingCancelWash
+                      : HFColors.bookingPendingWash,
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: const Text(
-                  'FAILED',
+                child: Text(
+                  failed ? 'FAILED' : 'PENDING',
                   style: TextStyle(
                     fontFamily: HFFonts.body,
                     fontSize: 8,
                     letterSpacing: .8,
                     fontWeight: FontWeight.w700,
-                    color: HFColors.bookingCancelInk,
+                    color: failed
+                        ? HFColors.bookingCancelInk
+                        : HFColors.bookingPendingInk,
                   ),
                 ),
               ),
@@ -79,16 +95,22 @@ class FailedFacts extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           _Row(label: 'Booking reference', value: reference ?? '—'),
-          _Row(label: 'Attempted amount', value: rupees(amount)),
+          _Row(
+            label: failed ? 'Attempted amount' : 'Amount',
+            value: rupees(amount),
+          ),
           _Row(label: 'Payment option', value: methodLabel),
-          _Row(label: 'Failure reason', value: reason),
+          if (reason case final reason?)
+            _Row(label: 'Failure reason', value: reason),
           if (paymentId case final id?)
             _Row(label: 'Transaction reference', value: id),
-          const SizedBox(height: 4),
-          const ResultNote(
-            'If an amount was debited, allow your bank time to process the '
-            'reversal. Keep this reference for support.',
-          ),
+          if (failed) ...const [
+            SizedBox(height: 4),
+            ResultNote(
+              'If an amount was debited, allow your bank time to process the '
+              'reversal. Keep this reference for support.',
+            ),
+          ],
         ],
       ),
     );

@@ -37,6 +37,38 @@ class FailedOutcome extends PayOutcome {
   final String? methodLabel;
 }
 
+/// Neither paid nor failed: the gateway holds the money and captures it by
+/// itself. Paying again would take it twice.
+class PendingOutcome extends PayOutcome {
+  const PendingOutcome(
+    this.message, {
+    required this.methodLabel,
+    this.paymentId,
+  });
+
+  final String message;
+  final String methodLabel;
+  final String? paymentId;
+}
+
+/// Any of the calls below can be the one that answers `PAYMENT_PENDING`.
+PayOutcome _refused(
+  ApiFailure<Object?> failure, {
+  required String methodLabel,
+  String? paymentId,
+  String then = '',
+}) => failure.code == ApiErrorCode.paymentPending
+    ? PendingOutcome(
+        failure.message,
+        methodLabel: methodLabel,
+        paymentId: paymentId,
+      )
+    : FailedOutcome(
+        '${failure.message}$then',
+        methodLabel: methodLabel,
+        paymentId: paymentId,
+      );
+
 /// §3.7's order of operations, and the only place the app settles a booking.
 ///
 ///   create order  →  the gateway's own workflow  →  **verify**
@@ -69,8 +101,8 @@ Future<PayOutcome> runPayment({
 
     return switch (paid) {
       ApiSuccess(:final data) => PaidOutcome(data),
-      ApiFailure(:final message) => FailedOutcome(
-        message,
+      final ApiFailure<PaymentResult> failure => _refused(
+        failure,
         methodLabel: PayMethod.wallet.title,
       ),
     };
@@ -78,8 +110,8 @@ Future<PayOutcome> runPayment({
 
   final opened = await payments.createOrder(bookingId);
 
-  if (opened case ApiFailure(:final message)) {
-    return FailedOutcome(message, methodLabel: PayMethod.online.title);
+  if (opened case final ApiFailure<PaymentOrder> failure) {
+    return _refused(failure, methodLabel: PayMethod.online.title);
   }
 
   final order = (opened as ApiSuccess<PaymentOrder>).data;
@@ -89,8 +121,8 @@ Future<PayOutcome> runPayment({
 
     return switch (settled) {
       ApiSuccess(:final data) => PaidOutcome(data),
-      ApiFailure(:final message) => FailedOutcome(
-        message,
+      final ApiFailure<PaymentResult> failure => _refused(
+        failure,
         paymentId: order.paymentId,
         methodLabel: 'Development gateway',
       ),
@@ -129,11 +161,13 @@ Future<PayOutcome> runPayment({
 
   return switch (verified) {
     ApiSuccess(:final data) => PaidOutcome(data),
-    ApiFailure(:final message) => FailedOutcome(
+    final ApiFailure<PaymentResult> failure => _refused(
+      failure,
       // Money may well have left the account — never tell the customer it did
       // not. The webhook reconciles it, so point them at My Bookings.
-      '$message If an amount was debited it will be reconciled — check My '
-      'Bookings shortly.',
+      then:
+          ' If an amount was debited it will be reconciled — check My '
+          'Bookings shortly.',
       paymentId: receipt.paymentId,
       methodLabel: PayMethod.online.title,
     ),

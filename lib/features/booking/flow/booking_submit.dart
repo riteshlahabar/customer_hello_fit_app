@@ -10,6 +10,7 @@ import '../../questionnaire/presentation/questionnaire_providers.dart';
 import '../bookings_controller.dart';
 import '../data/booking_repository.dart';
 import 'booking_draft.dart';
+import 'booking_flow_providers.dart';
 
 /// `POST /app/customer/bookings` — the one write the whole flow exists for,
 /// and the first call in this app that reaches §3.6.
@@ -107,12 +108,24 @@ Future<void> submitBooking(BuildContext context, WidgetRef ref) async {
         ),
       );
 
-    case ApiFailure(:final message):
+    case ApiFailure(:final code, :final details, :final message):
+      if (_timeRefused(code, details)) {
+        ref.read(bookingDraftProvider.notifier).clearSlot();
+        ref.invalidate(bookingSlotsProvider);
+        ref.invalidate(bookingOpenDatesProvider);
+      }
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(message), duration: const Duration(seconds: 4)),
       );
   }
 }
+
+/// Whether the server refused the time itself: 409 for a slot somebody took,
+/// or a plain 400 when the trainer is not open for one of the sessions. A 400
+/// about a field of the request carries `details`.
+bool _timeRefused(String code, Object? details) =>
+    code == ApiErrorCode.duplicateResource ||
+    (code == ApiErrorCode.validationFailed && details == null);
 
 /// Whether there is an AFTER_BOOKING set to ask. A failed read still shows
 /// the screen, which offers its own retry and a skip.

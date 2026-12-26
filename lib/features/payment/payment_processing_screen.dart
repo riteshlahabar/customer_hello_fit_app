@@ -10,6 +10,7 @@ import 'booking_success_screen.dart';
 import 'gateway/razorpay_gateway.dart';
 import 'pay_method.dart';
 import 'pay_runner.dart';
+import 'payment_pending_screen.dart';
 import 'payment_providers.dart';
 import 'widgets/processing_body.dart';
 
@@ -21,7 +22,7 @@ import 'widgets/processing_body.dart';
 /// listeners live and die with this screen's state.
 ///
 /// It never stays. Every path replaces it: page 25 on a capture, page 26 on a
-/// failure, and a plain pop when the customer dismissed the gateway sheet —
+/// failure, [PaymentPendingScreen] while the gateway still holds the money, and a plain pop when the customer dismissed the gateway sheet —
 /// a dismissal is not a failure to report, so it goes back to the method
 /// screen instead of accusing the bank.
 class PaymentProcessingScreen extends ConsumerStatefulWidget {
@@ -96,6 +97,23 @@ class _State extends ConsumerState<PaymentProcessingScreen> {
           bookingId: widget.bookingId,
           result: result,
           method: widget.method,
+        );
+
+      case PendingOutcome(
+        :final message,
+        :final paymentId,
+        :final methodLabel,
+      ):
+        await Navigator.of(context).pushReplacement(
+          MaterialPageRoute<void>(
+            builder: (_) => PaymentPendingScreen(
+              bookingId: widget.bookingId,
+              message: message,
+              amount: widget.amount,
+              paymentId: paymentId,
+              methodLabel: methodLabel,
+            ),
+          ),
         );
 
       case FailedOutcome(cancelled: true):
