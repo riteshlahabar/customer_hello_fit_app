@@ -38,36 +38,42 @@ class FailedOutcome extends PayOutcome {
 }
 
 /// Neither paid nor failed: the gateway holds the money and captures it by
-/// itself. Paying again would take it twice.
+/// itself, or it came too late and is [refunded]. Never to be paid again.
 class PendingOutcome extends PayOutcome {
   const PendingOutcome(
     this.message, {
     required this.methodLabel,
+    required this.refunded,
     this.paymentId,
   });
 
   final String message;
+  final bool refunded;
   final String methodLabel;
   final String? paymentId;
 }
 
-/// Any of the calls below can be the one that answers `PAYMENT_PENDING`.
+/// Any of the calls below can be the one that answers `PAYMENT_PENDING` or
+/// `PAYMENT_REFUNDED`.
 PayOutcome _refused(
   ApiFailure<Object?> failure, {
   required String methodLabel,
   String? paymentId,
   String then = '',
-}) => failure.code == ApiErrorCode.paymentPending
-    ? PendingOutcome(
-        failure.message,
-        methodLabel: methodLabel,
-        paymentId: paymentId,
-      )
-    : FailedOutcome(
-        '${failure.message}$then',
-        methodLabel: methodLabel,
-        paymentId: paymentId,
-      );
+}) => switch (failure.code) {
+  ApiErrorCode.paymentPending ||
+  ApiErrorCode.paymentRefunded => PendingOutcome(
+    failure.message,
+    refunded: failure.code == ApiErrorCode.paymentRefunded,
+    methodLabel: methodLabel,
+    paymentId: paymentId,
+  ),
+  _ => FailedOutcome(
+    '${failure.message}$then',
+    methodLabel: methodLabel,
+    paymentId: paymentId,
+  ),
+};
 
 /// §3.7's order of operations, and the only place the app settles a booking.
 ///

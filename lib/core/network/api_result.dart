@@ -60,6 +60,9 @@ abstract final class ApiErrorCode {
 
   /// The gateway holds the money and has not captured it yet.
   static const paymentPending = 'PAYMENT_PENDING';
+
+  /// The payment came after the hold and the time is gone: it is sent back.
+  static const paymentRefunded = 'PAYMENT_REFUNDED';
   static const rateLimited = 'RATE_LIMITED';
   static const network = 'NETWORK_ERROR';
   static const unknown = 'INTERNAL_ERROR';

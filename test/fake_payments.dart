@@ -7,21 +7,22 @@ import 'package:customer_app/features/profile/data/profile_repository.dart';
 
 import 'fake_catalog.dart';
 
-/// The call that answers `PAYMENT_PENDING`; the ones before it succeed.
+/// The call that answers [FakePayments.code]; the ones before it succeed.
 enum HeldAt { order, devSettle, verify, wallet }
 
 class FakePayments implements PaymentRepository {
-  FakePayments({this.heldAt});
+  FakePayments({this.heldAt, this.code = 'PAYMENT_PENDING'});
 
   static const words = 'Your payment is still being confirmed.';
 
   final HeldAt? heldAt;
+  final String code;
   bool down = false;
 
   Future<ApiResult<T>> _answer<T>(HeldAt call, T data) => Future.value(
     heldAt == call
         ? ApiFailure<T>(
-            code: 'PAYMENT_PENDING',
+            code: code,
             message: words,
             statusCode: 409,
           )

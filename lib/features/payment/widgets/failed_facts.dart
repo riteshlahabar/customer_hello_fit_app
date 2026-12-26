@@ -18,18 +18,21 @@ class FailedFacts extends StatelessWidget {
     required String this.reason,
     this.reference,
     this.paymentId,
-  });
+  }) : status = 'FAILED';
 
-  /// The same card for a payment that is still being confirmed: nothing
+  /// The same card for a payment still being confirmed or sent back: nothing
   /// failed, so there is no reason and no word of a reversal.
   const FailedFacts.pending({
     super.key,
+    required this.status,
     required this.amount,
     required this.methodLabel,
     this.reference,
     this.paymentId,
   }) : reason = null;
 
+  /// The word in the pill.
+  final String status;
   final double amount;
   final String methodLabel;
   final String? reason;
@@ -79,7 +82,7 @@ class FailedFacts extends StatelessWidget {
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
-                  failed ? 'FAILED' : 'PENDING',
+                  status,
                   style: TextStyle(
                     fontFamily: HFFonts.body,
                     fontSize: 8,

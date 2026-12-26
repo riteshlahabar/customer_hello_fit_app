@@ -22,7 +22,7 @@ import 'widgets/processing_body.dart';
 /// listeners live and die with this screen's state.
 ///
 /// It never stays. Every path replaces it: page 25 on a capture, page 26 on a
-/// failure, [PaymentPendingScreen] while the gateway still holds the money, and a plain pop when the customer dismissed the gateway sheet —
+/// failure, [PaymentPendingScreen] when the money is held or sent back, and a plain pop when the customer dismissed the gateway sheet —
 /// a dismissal is not a failure to report, so it goes back to the method
 /// screen instead of accusing the bank.
 class PaymentProcessingScreen extends ConsumerStatefulWidget {
@@ -101,6 +101,7 @@ class _State extends ConsumerState<PaymentProcessingScreen> {
 
       case PendingOutcome(
         :final message,
+        :final refunded,
         :final paymentId,
         :final methodLabel,
       ):
@@ -109,6 +110,7 @@ class _State extends ConsumerState<PaymentProcessingScreen> {
             builder: (_) => PaymentPendingScreen(
               bookingId: widget.bookingId,
               message: message,
+              refunded: refunded,
               amount: widget.amount,
               paymentId: paymentId,
               methodLabel: methodLabel,

@@ -8,8 +8,9 @@ import 'widgets/failed_facts.dart';
 import 'widgets/result_actions.dart';
 import 'widgets/result_parts.dart';
 
-/// Page 26's layout for the answer that is neither paid nor failed: the
-/// gateway holds the money and has not captured it yet (`PAYMENT_PENDING`).
+/// Page 26's layout for the answers that are neither paid nor failed: the
+/// gateway holds the money and has not captured it yet (`PAYMENT_PENDING`),
+/// or it came after the hold and is sent back (`PAYMENT_REFUNDED`).
 ///
 /// **Nothing here pays again.** The way on is My Bookings, and the back
 /// button goes there too: behind this page is the one with Pay now.
@@ -18,6 +19,7 @@ class PaymentPendingScreen extends ConsumerWidget {
     super.key,
     required this.bookingId,
     required this.message,
+    required this.refunded,
     required this.amount,
     required this.methodLabel,
     this.paymentId,
@@ -27,6 +29,7 @@ class PaymentPendingScreen extends ConsumerWidget {
 
   /// The server's own words.
   final String message;
+  final bool refunded;
   final double amount;
   final String methodLabel;
   final String? paymentId;
@@ -53,18 +56,22 @@ class PaymentPendingScreen extends ConsumerWidget {
             children: [
               const ResultBadge.pending(),
               ResultHeadline(
-                eyebrow: 'Payment pending',
-                title: 'Confirming Payment',
+                eyebrow: refunded ? 'Booking not confirmed' : 'Payment pending',
+                title: refunded ? 'Payment Refunded' : 'Confirming Payment',
                 body: message,
               ),
               const SizedBox(height: 20),
-              const ResultNote(
-                'You do not need to do anything. My Bookings shows the '
-                'booking as paid once the payment is confirmed.',
+              ResultNote(
+                refunded
+                    ? 'This booking cannot be paid again. To train at another '
+                          'time, please make a new booking.'
+                    : 'You do not need to do anything. My Bookings shows the '
+                          'booking as paid once the payment is confirmed.',
                 icon: Icons.info_outline,
               ),
               const SizedBox(height: 14),
               FailedFacts.pending(
+                status: refunded ? 'REFUNDED' : 'PENDING',
                 reference: booking.value?.code,
                 amount: amount,
                 methodLabel: methodLabel,
